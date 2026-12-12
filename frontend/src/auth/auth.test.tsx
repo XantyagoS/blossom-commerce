@@ -85,7 +85,7 @@ describe('flujo de autenticación', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Email already registered');
 
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Products' })).toBeInTheDocument();
     expect(loadSession()?.accessToken).toBe('jwt-2');
   });
 
@@ -101,6 +101,19 @@ describe('flujo de autenticación', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
     expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('redirige al login cuando el backend responde 401 (token caducado)', async () => {
+    storeSession();
+    routeFetch({
+      'GET /api/cart': () => jsonResponse(401, apiError(401, 'Jwt expired')),
+      'GET /api/orders': () => jsonResponse(401, apiError(401, 'Jwt expired')),
+    });
+    renderApp('/orders');
+
+    expect(await screen.findByText(/Your session has expired/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 

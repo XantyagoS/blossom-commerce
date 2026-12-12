@@ -1,16 +1,9 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
+import { CartProvider } from './cart/CartContext';
 import Layout, { Page } from './components/Layout';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
-
-function Home() {
-  return (
-    <Page>
-      <h1>Blossom Commerce</h1>
-      <p>The product catalog is coming soon.</p>
-    </Page>
-  );
-}
+import { CatalogPage, ProductDetailPage } from './pages/CatalogPages';
 
 function NotFound() {
   return (
@@ -26,14 +19,17 @@ function NotFound() {
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+      <CartProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<CatalogPage />} />
+            <Route path="products/:id" element={<ProductDetailPage />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="register" element={<RegisterPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </CartProvider>
     </AuthProvider>
   );
 }
