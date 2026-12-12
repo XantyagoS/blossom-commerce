@@ -4,18 +4,24 @@ import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.CheckoutRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
+import com.blossom.commerce.dto.PaymentRequest;
 import com.blossom.commerce.exception.BusinessException;
 import com.blossom.commerce.exception.InsufficientStockException;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Cart;
 import com.blossom.commerce.model.CartItem;
 import com.blossom.commerce.model.Order;
+import com.blossom.commerce.model.OrderStatus;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,12 +33,14 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
     private final CurrencyProperties currency;
+    private final Clock clock;
 
     public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
-                        CurrencyProperties currency) {
+                        CurrencyProperties currency, Clock clock) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.currency = currency;
+        this.clock = clock;
     }
 
     /**
@@ -70,6 +78,26 @@ public class OrderService {
         return OrderResponse.from(saved);
     }
 
+    /**
+     * Registers a (simulated) payment for a CREATED order and moves it to PAID.
+     * The amount must match the order total exactly.
+     */
+    @Transactional
+    public OrderResponse pay(Long orderId, PaymentRequest request) {
+        Order order = getOrder(orderId);
+        if (order.getStatus() != OrderStatus.CREATED) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Order " + orderId + " cannot be paid because it is " + order.getStatus());
+        }
+        if (request.amount() != order.getTotal()) {
+            throw new BusinessException("Payment amount " + request.amount()
+                    + " does not match order total " + order.getTotal());
+        }
+        String reference = "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase(Locale.ROOT);
+        order.markPaid(request.method(), reference, Instant.now(clock));
+        return OrderResponse.from(orderRepository.saveAndFlush(order));
+    }
+
     public PageResponse<OrderResponse> findAll(String customerEmail, Pageable pageable) {
         Page<Order> page = StringUtils.hasText(customerEmail)
                 ? orderRepository.findByCustomerEmailIgnoreCase(customerEmail.trim(), pageable)
@@ -78,8 +106,11 @@ public class OrderService {
     }
 
     public OrderResponse findById(Long id) {
+        return OrderResponse.from(getOrder(id));
+    }
+
+    private Order getOrder(Long id) {
         return orderRepository.findWithItemsById(id)
-                .map(OrderResponse::from)
                 .orElseThrow(() -> ResourceNotFoundException.of("Order", id));
     }
 }

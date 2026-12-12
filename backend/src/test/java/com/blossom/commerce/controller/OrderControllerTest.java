@@ -144,6 +144,57 @@ class OrderControllerTest {
     }
 
     @Test
+    void payMovesOrderToPaidAndRejectsSecondPayment() throws Exception {
+        long orderId = placeOrder(cartWith(Map.of(diverId, 2)), "ana@example.com");
+
+        mockMvc.perform(get("/api/orders/{id}", orderId))
+                .andExpect(jsonPath("$.status").value("CREATED"))
+                .andExpect(jsonPath("$.payment").doesNotExist());
+
+        pay(orderId, "CREDIT_CARD", 2_000)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.payment.method").value("CREDIT_CARD"))
+                .andExpect(jsonPath("$.payment.reference", matchesPattern("PAY-[0-9A-F]{16}")))
+                .andExpect(jsonPath("$.payment.paidAt").isNotEmpty());
+
+        pay(orderId, "CREDIT_CARD", 2_000)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Order " + orderId + " cannot be paid because it is PAID"));
+    }
+
+    @Test
+    void payWithWrongAmountReturns422() throws Exception {
+        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+
+        pay(orderId, "DEBIT_CARD", 999)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("Payment amount 999 does not match order total 1000"));
+
+        mockMvc.perform(get("/api/orders/{id}", orderId)).andExpect(jsonPath("$.status").value("CREATED"));
+    }
+
+    @Test
+    void payWithInvalidMethodReturns400() throws Exception {
+        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+
+        pay(orderId, "BITCOIN", 1_000)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("method"));
+
+        mockMvc.perform(post("/api/orders/{id}/payment", orderId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasSize(2)));
+    }
+
+    @Test
+    void payUnknownOrderReturns404() throws Exception {
+        pay(999_999L, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
+    }
+
+    @Test
     void getUnknownOrderReturns404() throws Exception {
         mockMvc.perform(get("/api/orders/{id}", 999_999))
                 .andExpect(status().isNotFound())
@@ -159,6 +210,12 @@ class OrderControllerTest {
         return mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)));
+    }
+
+    private ResultActions pay(long orderId, String method, long amount) throws Exception {
+        return mockMvc.perform(post("/api/orders/{id}/payment", orderId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"" + method + "\",\"amount\":" + amount + "}"));
     }
 
     private long placeOrder(String cartId, String email) throws Exception {

@@ -3,6 +3,7 @@ package com.blossom.commerce.controller;
 import com.blossom.commerce.dto.CheckoutRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
+import com.blossom.commerce.dto.PaymentRequest;
 import com.blossom.commerce.service.OrderService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -47,5 +48,10 @@ public class OrderController {
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable Long id) {
         return orderService.findById(id);
+    }
+
+    @PostMapping("/{id}/payment")
+    public OrderResponse pay(@PathVariable Long id, @Valid @RequestBody PaymentRequest request) {
+        return orderService.pay(id, request);
     }
 }

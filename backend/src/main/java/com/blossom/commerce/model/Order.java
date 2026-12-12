@@ -12,6 +12,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,19 @@ public class Order {
     @BatchSize(size = 50)
     private List<OrderItem> items = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private PaymentMethod paymentMethod;
+
+    @Column(length = 40)
+    private String paymentReference;
+
+    private Instant paidAt;
+
+    /** Optimistic locking: prevents an order from being paid twice concurrently. */
+    @Version
+    private Long version;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -67,6 +81,17 @@ public class Order {
         OrderItem item = new OrderItem(this, product.getId(), product.getName(), product.getPrice(), quantity);
         items.add(item);
         total = Math.addExact(total, item.getLineTotal());
+    }
+
+    /** Registers the payment and moves the order to {@link OrderStatus#PAID}. */
+    public void markPaid(PaymentMethod method, String reference, Instant when) {
+        if (status != OrderStatus.CREATED) {
+            throw new IllegalStateException("Only CREATED orders can be paid; order " + id + " is " + status);
+        }
+        this.paymentMethod = method;
+        this.paymentReference = reference;
+        this.paidAt = when;
+        this.status = OrderStatus.PAID;
     }
 
     public int getTotalItems() {
@@ -111,6 +136,18 @@ public class Order {
 
     public long getTotal() {
         return total;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public String getPaymentReference() {
+        return paymentReference;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
     }
 
     public String getCurrency() {

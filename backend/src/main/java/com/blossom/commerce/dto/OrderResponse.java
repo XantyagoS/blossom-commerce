@@ -14,6 +14,7 @@ public record OrderResponse(
         List<OrderItemResponse> items,
         int totalItems,
         Money total,
+        PaymentResponse payment,
         Instant createdAt) {
 
     public static OrderResponse from(Order order) {
@@ -28,6 +29,7 @@ public record OrderResponse(
                 order.getItems().stream().map(item -> OrderItemResponse.from(item, currency, decimals)).toList(),
                 order.getTotalItems(),
                 new Money(order.getTotal(), currency, decimals),
+                PaymentResponse.from(order),
                 order.getCreatedAt());
     }
 }
