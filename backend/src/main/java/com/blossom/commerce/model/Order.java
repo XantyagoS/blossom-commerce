@@ -14,6 +14,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.BatchSize;
@@ -73,7 +74,7 @@ public class Order {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        createdAt = now();
     }
 
     /** Adds a line holding a snapshot of the product's current data. */
@@ -169,5 +170,10 @@ public class Order {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Microsecond precision, the finest most databases (e.g. PostgreSQL) store. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

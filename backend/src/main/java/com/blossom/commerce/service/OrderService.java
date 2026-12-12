@@ -17,6 +17,7 @@ import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -94,7 +95,7 @@ public class OrderService {
                     + " does not match order total " + order.getTotal());
         }
         String reference = "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase(Locale.ROOT);
-        order.markPaid(request.method(), reference, Instant.now(clock));
+        order.markPaid(request.method(), reference, Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
         return OrderResponse.from(orderRepository.saveAndFlush(order));
     }
 

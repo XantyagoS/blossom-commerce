@@ -5,13 +5,19 @@ spring:
   application:
     name: blossom-commerce
 
-  # Defaults to in-memory H2. To use another database, override these
-  # environment variables or activate a profile (e.g. SPRING_PROFILES_ACTIVE=postgres).
+  # Optional .env file (repo root or current directory) with DB_* and other variables.
+  # Real environment variables always take precedence over it.
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  # Defaults to in-memory H2. Set DB_URL/DB_USERNAME/DB_PASSWORD (e.g. in .env) to use
+  # PostgreSQL or any other database; the JDBC driver is detected from the URL.
   datasource:
     url: ${DB_URL:jdbc:h2:mem:blossom;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
-    driver-class-name: ${DB_DRIVER:org.h2.Driver}
 
   jpa:
     open-in-view: false

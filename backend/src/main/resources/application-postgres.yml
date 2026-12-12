@@ -1,4 +1,5 @@
-# PostgreSQL profile: SPRING_PROFILES_ACTIVE=postgres
+# Optional shortcut for a local PostgreSQL without a .env file: SPRING_PROFILES_ACTIVE=postgres.
+# Prefer the DB_* variables in .env (see .env.example).
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/blossom}

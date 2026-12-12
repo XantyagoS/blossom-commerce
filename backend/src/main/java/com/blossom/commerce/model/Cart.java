@@ -11,6 +11,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -40,7 +41,7 @@ public class Cart {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        createdAt = now();
         updatedAt = createdAt;
     }
 
@@ -81,7 +82,7 @@ public class Cart {
     }
 
     public void touch() {
-        updatedAt = Instant.now();
+        updatedAt = now();
     }
 
     public UUID getId() {
@@ -102,5 +103,10 @@ public class Cart {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    /** Microsecond precision, the finest most databases (e.g. PostgreSQL) store. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }
