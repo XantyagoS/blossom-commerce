@@ -5,7 +5,7 @@ import com.blossom.commerce.dto.LoginRequest;
 import com.blossom.commerce.dto.RegisterRequest;
 import com.blossom.commerce.dto.UserResponse;
 import com.blossom.commerce.exception.BusinessException;
-import com.blossom.commerce.model.Role;
+import com.blossom.commerce.model.Customer;
 import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.UserRepository;
 import com.blossom.commerce.security.TokenService;
@@ -42,8 +42,8 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new BusinessException(HttpStatus.CONFLICT, "Email " + email + " is already registered");
         }
-        User user = userRepository.save(new User(request.name().trim(), email,
-                passwordEncoder.encode(request.password()), Role.CUSTOMER));
+        User user = userRepository.save(new Customer(request.name().trim(), email,
+                passwordEncoder.encode(request.password())));
         return toAuthResponse(user);
     }
 

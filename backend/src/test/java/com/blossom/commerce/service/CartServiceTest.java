@@ -16,7 +16,7 @@ import com.blossom.commerce.exception.InsufficientStockException;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Cart;
 import com.blossom.commerce.model.Product;
-import com.blossom.commerce.model.Role;
+import com.blossom.commerce.model.Customer;
 import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.ProductRepository;
@@ -203,7 +203,7 @@ class CartServiceTest {
     }
 
     static User user(Long id, String email) {
-        User user = new User("Ana", email, "hash", Role.CUSTOMER);
+        User user = new Customer("Ana", email, "hash");
         user.setId(id);
         return user;
     }

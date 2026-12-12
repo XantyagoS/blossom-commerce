@@ -1,20 +1,25 @@
 package com.blossom.commerce.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
 import jakarta.persistence.Table;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
+/**
+ * Account of the store. Each kind of account is a subclass ({@link Customer}, {@link Admin}) stored in
+ * the same {@code users} table: the {@code role} column is the JPA discriminator.
+ */
 @Entity
 @Table(name = "users")
-public class User {
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "role", discriminatorType = DiscriminatorType.STRING, length = 20)
+public abstract class User extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,27 +36,25 @@ public class User {
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Role role = Role.CUSTOMER;
-
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
     protected User() {
     }
 
-    public User(String name, String email, String passwordHash, Role role) {
+    protected User(String name, String email, String passwordHash) {
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = role;
     }
 
-    @PrePersist
-    void onCreate() {
-        createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    /** Creates the subclass that matches {@code role}. */
+    public static User of(Role role, String name, String email, String passwordHash) {
+        return switch (role) {
+            case CUSTOMER -> new Customer(name, email, passwordHash);
+            case ADMIN -> new Admin(name, email, passwordHash);
+        };
     }
+
+    /** Role granted to the account; each subclass answers its own. */
+    public abstract Role getRole();
 
     public Long getId() {
         return id;
@@ -71,13 +74,5 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }

@@ -22,7 +22,8 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:update}
+      # The schema is owned by Flyway (src/main/resources/db/migration); Hibernate only checks it matches.
+      ddl-auto: validate
     properties:
       hibernate:
         format_sql: true

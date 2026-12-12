@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.blossom.commerce.model.Admin;
 import com.blossom.commerce.model.Role;
 import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.UserRepository;
@@ -33,6 +34,7 @@ class AdminAccountInitializerTest {
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue()).isInstanceOf(Admin.class);
         assertThat(captor.getValue().getRole()).isEqualTo(Role.ADMIN);
         assertThat(captor.getValue().getEmail()).isEqualTo("admin@shop.test");
         assertThat(encoder.matches("admin-pass-123", captor.getValue().getPasswordHash())).isTrue();

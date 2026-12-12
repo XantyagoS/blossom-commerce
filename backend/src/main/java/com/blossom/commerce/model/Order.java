@@ -13,18 +13,16 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "orders")
-public class Order {
+public class Order extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -77,17 +75,9 @@ public class Order {
     @Version
     private Long version;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @PrePersist
-    void onCreate() {
-        createdAt = now();
-    }
-
     /** Adds a line holding a snapshot of the product's current data. */
     public void addItem(Product product, int quantity) {
-        OrderItem item = new OrderItem(this, product.getId(), product.getName(), product.getPrice(), quantity);
+        OrderItem item = new OrderItem(this, product, product.getName(), product.getPrice(), quantity);
         items.add(item);
         total = Math.addExact(total, item.getLineTotal());
     }
@@ -189,14 +179,5 @@ public class Order {
 
     public List<OrderItem> getItems() {
         return items;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    /** Microsecond precision, the finest most databases (e.g. PostgreSQL) store. */
-    private static Instant now() {
-        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

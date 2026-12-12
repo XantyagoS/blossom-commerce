@@ -1,7 +1,6 @@
 package com.blossom.commerce.config;
 
-import com.blossom.commerce.model.Role;
-import com.blossom.commerce.model.User;
+import com.blossom.commerce.model.Admin;
 import com.blossom.commerce.repository.UserRepository;
 import java.util.Locale;
 import org.slf4j.Logger;
@@ -50,7 +49,7 @@ public class AdminAccountInitializer implements SmartInitializingSingleton {
         if (userRepository.existsByEmail(email)) {
             return;
         }
-        userRepository.save(new User(name, email, passwordEncoder.encode(password), Role.ADMIN));
+        userRepository.save(new Admin(name, email, passwordEncoder.encode(password)));
         log.info("Admin account created for {}", email);
     }
 }

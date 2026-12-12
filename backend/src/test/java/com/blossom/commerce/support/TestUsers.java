@@ -27,7 +27,7 @@ public class TestUsers {
     }
 
     public User create(String email, Role role) {
-        return userRepository.save(new User("Test " + role, email, passwordHash, role));
+        return userRepository.save(User.of(role, "Test " + role, email, passwordHash));
     }
 
     public User customer() {

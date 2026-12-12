@@ -11,6 +11,7 @@ import com.blossom.commerce.dto.AuthResponse;
 import com.blossom.commerce.dto.LoginRequest;
 import com.blossom.commerce.dto.RegisterRequest;
 import com.blossom.commerce.exception.BusinessException;
+import com.blossom.commerce.model.Customer;
 import com.blossom.commerce.model.Role;
 import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.UserRepository;
@@ -65,6 +66,7 @@ class AuthServiceTest {
         User saved = captor.getValue();
         assertThat(saved.getEmail()).isEqualTo("ana@example.com");
         assertThat(saved.getName()).isEqualTo("Ana");
+        assertThat(saved).isInstanceOf(Customer.class);
         assertThat(saved.getRole()).isEqualTo(Role.CUSTOMER);
         assertThat(saved.getPasswordHash()).isNotEqualTo("s3cure-pass");
         assertThat(passwordEncoder.matches("s3cure-pass", saved.getPasswordHash())).isTrue();
@@ -125,7 +127,7 @@ class AuthServiceTest {
     }
 
     private User user(String email, String password) {
-        User user = new User("Ana", email, passwordEncoder.encode(password), Role.CUSTOMER);
+        User user = new Customer("Ana", email, passwordEncoder.encode(password));
         user.setId(1L);
         return user;
     }

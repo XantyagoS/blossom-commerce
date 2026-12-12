@@ -9,10 +9,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * Order line. Stores a snapshot of the product (no FK) so the order does not
- * change if the product is later edited or deleted.
+ * Order line. Links to the {@link Product} it was bought from and also stores a snapshot of its
+ * name and price, so the order does not change if the product is later edited. The link is optional:
+ * deleting the product sets it to null (ON DELETE SET NULL) while the snapshot stays.
  */
 @Entity
 @Table(name = "order_items")
@@ -26,8 +29,10 @@ public class OrderItem {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    @Column(nullable = false)
-    private Long productId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private Product product;
 
     @Column(nullable = false, length = 120)
     private String productName;
@@ -46,9 +51,9 @@ public class OrderItem {
     protected OrderItem() {
     }
 
-    OrderItem(Order order, Long productId, String productName, long unitPrice, int quantity) {
+    OrderItem(Order order, Product product, String productName, long unitPrice, int quantity) {
         this.order = order;
-        this.productId = productId;
+        this.product = product;
         this.productName = productName;
         this.unitPrice = unitPrice;
         this.quantity = quantity;
@@ -63,8 +68,14 @@ public class OrderItem {
         return order;
     }
 
+    /** The product this line was bought from, or null if it has since been deleted. */
+    public Product getProduct() {
+        return product;
+    }
+
+    /** Id of the linked product, or null if it has been deleted. Does not load the product. */
     public Long getProductId() {
-        return productId;
+        return product == null ? null : product.getId();
     }
 
     public String getProductName() {
