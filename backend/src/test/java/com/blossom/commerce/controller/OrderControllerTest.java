@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,18 +41,18 @@ class OrderControllerTest {
     @Autowired
     private ProductRepository productRepository;
 
-    private Long rosesId;
-    private Long tulipsId;
+    private Long diverId;
+    private Long chronoId;
 
     @BeforeEach
     void setUp() {
-        rosesId = saveProduct("Roses", "10.00", 5);
-        tulipsId = saveProduct("Tulips", "7.50", 10);
+        diverId = saveProduct("Diver", 1_000L, 5);
+        chronoId = saveProduct("Chronograph", 750L, 10);
     }
 
     @Test
     void checkoutCreatesOrderUpdatesStockAndEmptiesCart() throws Exception {
-        String cartId = cartWith(Map.of(rosesId, 2, tulipsId, 4));
+        String cartId = cartWith(Map.of(diverId, 2, chronoId, 4));
 
         checkout(cartId, "ana@example.com")
                 .andExpect(status().isCreated())
@@ -62,28 +61,30 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.customerName").value("Ana"))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.totalItems").value(6))
-                .andExpect(jsonPath("$.total").value(50.00));
+                .andExpect(jsonPath("$.total.amount").value(5_000))
+                .andExpect(jsonPath("$.total.currency").value("USD"))
+                .andExpect(jsonPath("$.total.decimals").value(2));
 
-        mockMvc.perform(get("/api/products/{id}", rosesId)).andExpect(jsonPath("$.stock").value(3));
-        mockMvc.perform(get("/api/products/{id}", tulipsId)).andExpect(jsonPath("$.stock").value(6));
+        mockMvc.perform(get("/api/products/{id}", diverId)).andExpect(jsonPath("$.stock").value(3));
+        mockMvc.perform(get("/api/products/{id}", chronoId)).andExpect(jsonPath("$.stock").value(6));
         mockMvc.perform(get("/api/carts/{id}", cartId)).andExpect(jsonPath("$.items", hasSize(0)));
     }
 
     @Test
     void orderKeepsPriceSnapshotAfterProductChangesOrIsDeleted() throws Exception {
-        long orderId = placeOrder(cartWith(Map.of(rosesId, 1)), "ana@example.com");
+        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
 
-        Product roses = productRepository.findById(rosesId).orElseThrow();
-        roses.setPrice(new BigDecimal("99.00"));
-        productRepository.saveAndFlush(roses);
-        mockMvc.perform(delete("/api/products/{id}", rosesId)).andExpect(status().isNoContent());
+        Product diver = productRepository.findById(diverId).orElseThrow();
+        diver.setPrice(9_900L);
+        productRepository.saveAndFlush(diver);
+        mockMvc.perform(delete("/api/products/{id}", diverId)).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/orders/{id}", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].productId").value(rosesId))
-                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
-                .andExpect(jsonPath("$.items[0].unitPrice").value(10.00))
-                .andExpect(jsonPath("$.total").value(10.00));
+                .andExpect(jsonPath("$.items[0].productId").value(diverId))
+                .andExpect(jsonPath("$.items[0].productName").value("Diver"))
+                .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000))
+                .andExpect(jsonPath("$.total.amount").value(1_000));
     }
 
     @Test
@@ -97,14 +98,14 @@ class OrderControllerTest {
 
     @Test
     void checkoutWhenStockDroppedReturns409AndKeepsCart() throws Exception {
-        String cartId = cartWith(Map.of(rosesId, 3));
-        Product roses = productRepository.findById(rosesId).orElseThrow();
-        roses.setStock(2);
-        productRepository.saveAndFlush(roses);
+        String cartId = cartWith(Map.of(diverId, 3));
+        Product diver = productRepository.findById(diverId).orElseThrow();
+        diver.setStock(2);
+        productRepository.saveAndFlush(diver);
 
         checkout(cartId, "ana@example.com")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 3, available 2"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Diver': requested 3, available 2"));
 
         mockMvc.perform(get("/api/carts/{id}", cartId)).andExpect(jsonPath("$.items", hasSize(1)));
     }
@@ -128,9 +129,9 @@ class OrderControllerTest {
 
     @Test
     void listOrdersFiltersByEmailNewestFirst() throws Exception {
-        long first = placeOrder(cartWith(Map.of(rosesId, 1)), "ana@example.com");
-        placeOrder(cartWith(Map.of(tulipsId, 1)), "luis@example.com");
-        long third = placeOrder(cartWith(Map.of(tulipsId, 2)), "ana@example.com");
+        long first = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+        placeOrder(cartWith(Map.of(chronoId, 1)), "luis@example.com");
+        long third = placeOrder(cartWith(Map.of(chronoId, 2)), "ana@example.com");
 
         mockMvc.perform(get("/api/orders").param("email", "ANA@example.com"))
                 .andExpect(status().isOk())
@@ -178,10 +179,10 @@ class OrderControllerTest {
         return cartId;
     }
 
-    private Long saveProduct(String name, String price, int stock) {
+    private Long saveProduct(String name, long price, int stock) {
         Product product = new Product();
         product.setName(name);
-        product.setPrice(new BigDecimal(price));
+        product.setPrice(price);
         product.setStock(stock);
         return productRepository.save(product).getId();
     }

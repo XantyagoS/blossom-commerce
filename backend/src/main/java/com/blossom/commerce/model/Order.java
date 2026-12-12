@@ -12,7 +12,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +38,16 @@ public class Order {
     @Column(nullable = false, length = 300)
     private String shippingAddress;
 
-    @Column(nullable = false, precision = 14, scale = 2)
-    private BigDecimal total = BigDecimal.ZERO;
+    /** Order total in minor units of {@link #currency}. */
+    @Column(nullable = false)
+    private long total;
+
+    /** Currency and decimals are stored so later configuration changes do not alter past orders. */
+    @Column(nullable = false, length = 3)
+    private String currency;
+
+    @Column(nullable = false)
+    private int currencyDecimals;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")
@@ -59,7 +66,7 @@ public class Order {
     public void addItem(Product product, int quantity) {
         OrderItem item = new OrderItem(this, product.getId(), product.getName(), product.getPrice(), quantity);
         items.add(item);
-        total = total.add(item.getLineTotal());
+        total = Math.addExact(total, item.getLineTotal());
     }
 
     public int getTotalItems() {
@@ -102,8 +109,21 @@ public class Order {
         this.shippingAddress = shippingAddress;
     }
 
-    public BigDecimal getTotal() {
+    public long getTotal() {
         return total;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public int getCurrencyDecimals() {
+        return currencyDecimals;
+    }
+
+    public void setCurrency(String currency, int currencyDecimals) {
+        this.currency = currency;
+        this.currencyDecimals = currencyDecimals;
     }
 
     public List<OrderItem> getItems() {

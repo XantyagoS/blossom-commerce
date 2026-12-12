@@ -1,5 +1,6 @@
 package com.blossom.commerce.service;
 
+import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.AddCartItemRequest;
 import com.blossom.commerce.dto.CartResponse;
 import com.blossom.commerce.dto.UpdateCartItemRequest;
@@ -20,19 +21,22 @@ public class CartService {
 
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
+    private final CurrencyProperties currency;
 
-    public CartService(CartRepository cartRepository, ProductRepository productRepository) {
+    public CartService(CartRepository cartRepository, ProductRepository productRepository,
+                       CurrencyProperties currency) {
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
+        this.currency = currency;
     }
 
     @Transactional
     public CartResponse create() {
-        return CartResponse.from(cartRepository.save(new Cart()));
+        return toResponse(cartRepository.save(new Cart()));
     }
 
     public CartResponse findById(UUID cartId) {
-        return CartResponse.from(getCart(cartId));
+        return toResponse(getCart(cartId));
     }
 
     /**
@@ -55,7 +59,7 @@ public class CartService {
                     ensureStock(product, request.quantity());
                     cart.addItem(product, request.quantity());
                 });
-        return CartResponse.from(cartRepository.saveAndFlush(cart));
+        return toResponse(cartRepository.saveAndFlush(cart));
     }
 
     @Transactional
@@ -65,21 +69,25 @@ public class CartService {
         ensureStock(item.getProduct(), request.quantity());
         item.setQuantity(request.quantity());
         cart.touch();
-        return CartResponse.from(cartRepository.saveAndFlush(cart));
+        return toResponse(cartRepository.saveAndFlush(cart));
     }
 
     @Transactional
     public CartResponse removeItem(UUID cartId, Long productId) {
         Cart cart = getCart(cartId);
         cart.removeItem(getItem(cart, productId));
-        return CartResponse.from(cartRepository.saveAndFlush(cart));
+        return toResponse(cartRepository.saveAndFlush(cart));
     }
 
     @Transactional
     public CartResponse clear(UUID cartId) {
         Cart cart = getCart(cartId);
         cart.clear();
-        return CartResponse.from(cartRepository.saveAndFlush(cart));
+        return toResponse(cartRepository.saveAndFlush(cart));
+    }
+
+    private CartResponse toResponse(Cart cart) {
+        return CartResponse.from(cart, currency);
     }
 
     Cart getCart(UUID cartId) {

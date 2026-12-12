@@ -1,21 +1,20 @@
 package com.blossom.commerce.dto;
 
 import com.blossom.commerce.model.OrderItem;
-import java.math.BigDecimal;
 
 public record OrderItemResponse(
         Long productId,
         String productName,
-        BigDecimal unitPrice,
+        Money unitPrice,
         int quantity,
-        BigDecimal lineTotal) {
+        Money lineTotal) {
 
-    public static OrderItemResponse from(OrderItem item) {
+    public static OrderItemResponse from(OrderItem item, String currency, int decimals) {
         return new OrderItemResponse(
                 item.getProductId(),
                 item.getProductName(),
-                item.getUnitPrice(),
+                new Money(item.getUnitPrice(), currency, decimals),
                 item.getQuantity(),
-                item.getLineTotal());
+                new Money(item.getLineTotal(), currency, decimals));
     }
 }

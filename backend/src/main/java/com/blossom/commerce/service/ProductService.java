@@ -1,5 +1,6 @@
 package com.blossom.commerce.service;
 
+import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
@@ -20,34 +21,37 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CartItemRepository cartItemRepository;
+    private final CurrencyProperties currency;
 
-    public ProductService(ProductRepository productRepository, CartItemRepository cartItemRepository) {
+    public ProductService(ProductRepository productRepository, CartItemRepository cartItemRepository,
+                          CurrencyProperties currency) {
         this.productRepository = productRepository;
         this.cartItemRepository = cartItemRepository;
+        this.currency = currency;
     }
 
     public PageResponse<ProductResponse> findAll(String query, String category, Pageable pageable) {
         Specification<Product> spec = Specification.where(ProductSpecifications.nameContains(query))
                 .and(ProductSpecifications.categoryEquals(category));
-        return PageResponse.from(productRepository.findAll(spec, pageable), ProductResponse::from);
+        return PageResponse.from(productRepository.findAll(spec, pageable), this::toResponse);
     }
 
     public ProductResponse findById(Long id) {
-        return ProductResponse.from(getProduct(id));
+        return toResponse(getProduct(id));
     }
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
         Product product = new Product();
         apply(product, request);
-        return ProductResponse.from(productRepository.save(product));
+        return toResponse(productRepository.save(product));
     }
 
     @Transactional
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = getProduct(id);
         apply(product, request);
-        return ProductResponse.from(productRepository.saveAndFlush(product));
+        return toResponse(productRepository.saveAndFlush(product));
     }
 
     @Transactional
@@ -61,6 +65,10 @@ public class ProductService {
     Product getProduct(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Product", id));
+    }
+
+    private ProductResponse toResponse(Product product) {
+        return ProductResponse.from(product, currency);
     }
 
     private static void apply(Product product, ProductRequest request) {

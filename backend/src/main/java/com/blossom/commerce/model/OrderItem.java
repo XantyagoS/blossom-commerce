@@ -9,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 
 /**
  * Order line. Stores a snapshot of the product (no FK) so the order does not
@@ -33,25 +32,27 @@ public class OrderItem {
     @Column(nullable = false, length = 120)
     private String productName;
 
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal unitPrice;
+    /** Unit price in minor units at checkout time. */
+    @Column(nullable = false)
+    private long unitPrice;
 
     @Column(nullable = false)
     private int quantity;
 
-    @Column(nullable = false, precision = 14, scale = 2)
-    private BigDecimal lineTotal;
+    /** Line total in minor units. */
+    @Column(nullable = false)
+    private long lineTotal;
 
     protected OrderItem() {
     }
 
-    OrderItem(Order order, Long productId, String productName, BigDecimal unitPrice, int quantity) {
+    OrderItem(Order order, Long productId, String productName, long unitPrice, int quantity) {
         this.order = order;
         this.productId = productId;
         this.productName = productName;
         this.unitPrice = unitPrice;
         this.quantity = quantity;
-        this.lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+        this.lineTotal = Math.multiplyExact(unitPrice, quantity);
     }
 
     public Long getId() {
@@ -70,7 +71,7 @@ public class OrderItem {
         return productName;
     }
 
-    public BigDecimal getUnitPrice() {
+    public long getUnitPrice() {
         return unitPrice;
     }
 
@@ -78,7 +79,7 @@ public class OrderItem {
         return quantity;
     }
 
-    public BigDecimal getLineTotal() {
+    public long getLineTotal() {
         return lineTotal;
     }
 }

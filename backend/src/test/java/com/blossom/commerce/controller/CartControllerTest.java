@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,13 +39,13 @@ class CartControllerTest {
     @Autowired
     private ProductRepository productRepository;
 
-    private Long rosesId;
-    private Long tulipsId;
+    private Long diverId;
+    private Long chronoId;
 
     @BeforeEach
     void setUp() {
-        rosesId = saveProduct("Roses", "10.00", 5);
-        tulipsId = saveProduct("Tulips", "7.50", 10);
+        diverId = saveProduct("Diver", 1_000L, 5);
+        chronoId = saveProduct("Chronograph", 750L, 10);
     }
 
     @Test
@@ -57,37 +56,39 @@ class CartControllerTest {
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.items", hasSize(0)))
                 .andExpect(jsonPath("$.totalItems").value(0))
-                .andExpect(jsonPath("$.subtotal").value(0));
+                .andExpect(jsonPath("$.subtotal.amount").value(0))
+                .andExpect(jsonPath("$.subtotal.currency").value("USD"));
     }
 
     @Test
     void fullCartFlow() throws Exception {
         String cartId = createCart();
 
-        mockMvc.perform(addItem(cartId, rosesId, 2))
+        mockMvc.perform(addItem(cartId, diverId, 2))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
-                .andExpect(jsonPath("$.items[0].lineTotal").value(20.00));
+                .andExpect(jsonPath("$.items[0].productName").value("Diver"))
+                .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000))
+                .andExpect(jsonPath("$.items[0].lineTotal.amount").value(2_000));
 
-        mockMvc.perform(addItem(cartId, tulipsId, 2)).andExpect(status().isOk());
-        mockMvc.perform(addItem(cartId, rosesId, 1))
+        mockMvc.perform(addItem(cartId, chronoId, 2)).andExpect(status().isOk());
+        mockMvc.perform(addItem(cartId, diverId, 1))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].quantity").value(3))
                 .andExpect(jsonPath("$.totalItems").value(5))
-                .andExpect(jsonPath("$.subtotal").value(45.00));
+                .andExpect(jsonPath("$.subtotal.amount").value(4_500));
 
-        mockMvc.perform(put("/api/carts/{cartId}/items/{productId}", cartId, tulipsId)
+        mockMvc.perform(put("/api/carts/{cartId}/items/{productId}", cartId, chronoId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":4}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[1].quantity").value(4))
-                .andExpect(jsonPath("$.subtotal").value(60.00));
+                .andExpect(jsonPath("$.subtotal.amount").value(6_000));
 
-        mockMvc.perform(delete("/api/carts/{cartId}/items/{productId}", cartId, rosesId))
+        mockMvc.perform(delete("/api/carts/{cartId}/items/{productId}", cartId, diverId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productId").value(tulipsId));
+                .andExpect(jsonPath("$.items[0].productId").value(chronoId));
 
         mockMvc.perform(get("/api/carts/{cartId}", cartId))
                 .andExpect(status().isOk())
@@ -102,10 +103,10 @@ class CartControllerTest {
     void addItemBeyondStockReturns409() throws Exception {
         String cartId = createCart();
 
-        mockMvc.perform(addItem(cartId, rosesId, 6))
+        mockMvc.perform(addItem(cartId, diverId, 6))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 6, available 5"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Diver': requested 6, available 5"));
     }
 
     @Test
@@ -130,7 +131,7 @@ class CartControllerTest {
     void updateItemNotInCartReturns404() throws Exception {
         String cartId = createCart();
 
-        mockMvc.perform(put("/api/carts/{cartId}/items/{productId}", cartId, rosesId)
+        mockMvc.perform(put("/api/carts/{cartId}/items/{productId}", cartId, diverId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":1}"))
                 .andExpect(status().isNotFound());
@@ -151,14 +152,14 @@ class CartControllerTest {
     @Test
     void deletingProductRemovesItFromCarts() throws Exception {
         String cartId = createCart();
-        mockMvc.perform(addItem(cartId, rosesId, 1)).andExpect(status().isOk());
-        mockMvc.perform(addItem(cartId, tulipsId, 1)).andExpect(status().isOk());
+        mockMvc.perform(addItem(cartId, diverId, 1)).andExpect(status().isOk());
+        mockMvc.perform(addItem(cartId, chronoId, 1)).andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/products/{id}", rosesId)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/products/{id}", diverId)).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/carts/{cartId}", cartId))
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productId").value(tulipsId));
+                .andExpect(jsonPath("$.items[0].productId").value(chronoId));
     }
 
     private String createCart() throws Exception {
@@ -174,10 +175,10 @@ class CartControllerTest {
                 .content("{\"productId\":" + productId + ",\"quantity\":" + qty + "}");
     }
 
-    private Long saveProduct(String name, String price, int stock) {
+    private Long saveProduct(String name, long price, int stock) {
         Product product = new Product();
         product.setName(name);
-        product.setPrice(new BigDecimal(price));
+        product.setPrice(price);
         product.setStock(stock);
         return productRepository.save(product).getId();
     }

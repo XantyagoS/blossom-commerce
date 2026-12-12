@@ -1,5 +1,6 @@
 package com.blossom.commerce.service;
 
+import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.CheckoutRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
@@ -25,10 +26,13 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
+    private final CurrencyProperties currency;
 
-    public OrderService(OrderRepository orderRepository, CartRepository cartRepository) {
+    public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
+                        CurrencyProperties currency) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
+        this.currency = currency;
     }
 
     /**
@@ -47,6 +51,7 @@ public class OrderService {
         order.setCustomerName(request.customerName().trim());
         order.setCustomerEmail(request.customerEmail().trim().toLowerCase(Locale.ROOT));
         order.setShippingAddress(request.shippingAddress().trim());
+        order.setCurrency(currency.code(), currency.decimals());
 
         // Validate the whole cart first so stock is never partially decremented.
         for (CartItem item : cart.getItems()) {

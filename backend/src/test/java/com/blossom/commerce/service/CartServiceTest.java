@@ -1,5 +1,6 @@
 package com.blossom.commerce.service;
 
+import static com.blossom.commerce.service.ProductServiceTest.USD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.blossom.commerce.dto.AddCartItemRequest;
+import com.blossom.commerce.dto.CartItemResponse;
 import com.blossom.commerce.dto.CartResponse;
 import com.blossom.commerce.dto.UpdateCartItemRequest;
 import com.blossom.commerce.exception.InsufficientStockException;
@@ -16,13 +18,11 @@ import com.blossom.commerce.model.Cart;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.ProductRepository;
-import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -37,17 +37,17 @@ class CartServiceTest {
     @Mock
     private ProductRepository productRepository;
 
-    @InjectMocks
     private CartService cartService;
 
     private Cart cart;
-    private Product roses;
+    private Product diver;
 
     @BeforeEach
     void setUp() {
+        cartService = new CartService(cartRepository, productRepository, USD);
         cart = new Cart();
         cart.setId(CART_ID);
-        roses = product(1L, "Roses", "10.00", 5);
+        diver = product(1L, "Diver", 1_000L, 5);
     }
 
     @Test
@@ -58,7 +58,8 @@ class CartServiceTest {
 
         assertThat(response.id()).isEqualTo(CART_ID);
         assertThat(response.items()).isEmpty();
-        assertThat(response.subtotal()).isEqualByComparingTo("0");
+        assertThat(response.subtotal().amount()).isZero();
+        assertThat(response.subtotal().currency()).isEqualTo("USD");
     }
 
     @Test
@@ -71,22 +72,24 @@ class CartServiceTest {
     @Test
     void addItemCreatesLineAndComputesTotals() {
         givenCart();
-        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
 
         CartResponse response = cartService.addItem(CART_ID, new AddCartItemRequest(1L, 2));
 
         assertThat(response.items()).hasSize(1);
-        assertThat(response.items().get(0).quantity()).isEqualTo(2);
-        assertThat(response.items().get(0).lineTotal()).isEqualByComparingTo("20.00");
+        CartItemResponse line = response.items().get(0);
+        assertThat(line.quantity()).isEqualTo(2);
+        assertThat(line.unitPrice().amount()).isEqualTo(1_000L);
+        assertThat(line.lineTotal().amount()).isEqualTo(2_000L);
         assertThat(response.totalItems()).isEqualTo(2);
-        assertThat(response.subtotal()).isEqualByComparingTo("20.00");
+        assertThat(response.subtotal().amount()).isEqualTo(2_000L);
     }
 
     @Test
     void addExistingItemAccumulatesQuantity() {
-        cart.addItem(roses, 2);
+        cart.addItem(diver, 2);
         givenCart();
-        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
 
         CartResponse response = cartService.addItem(CART_ID, new AddCartItemRequest(1L, 3));
 
@@ -96,9 +99,9 @@ class CartServiceTest {
 
     @Test
     void addItemFailsWhenAccumulatedQuantityExceedsStock() {
-        cart.addItem(roses, 4);
+        cart.addItem(diver, 4);
         when(cartRepository.findWithItemsById(CART_ID)).thenReturn(Optional.of(cart));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
 
         assertThatThrownBy(() -> cartService.addItem(CART_ID, new AddCartItemRequest(1L, 2)))
                 .isInstanceOf(InsufficientStockException.class)
@@ -119,18 +122,18 @@ class CartServiceTest {
 
     @Test
     void updateItemSetsQuantity() {
-        cart.addItem(roses, 1);
+        cart.addItem(diver, 1);
         givenCart();
 
         CartResponse response = cartService.updateItem(CART_ID, 1L, new UpdateCartItemRequest(4));
 
         assertThat(response.items().get(0).quantity()).isEqualTo(4);
-        assertThat(response.subtotal()).isEqualByComparingTo("40.00");
+        assertThat(response.subtotal().amount()).isEqualTo(4_000L);
     }
 
     @Test
     void updateItemFailsWhenStockInsufficient() {
-        cart.addItem(roses, 1);
+        cart.addItem(diver, 1);
         when(cartRepository.findWithItemsById(CART_ID)).thenReturn(Optional.of(cart));
 
         assertThatThrownBy(() -> cartService.updateItem(CART_ID, 1L, new UpdateCartItemRequest(6)))
@@ -148,19 +151,19 @@ class CartServiceTest {
 
     @Test
     void removeItemDeletesLine() {
-        cart.addItem(roses, 1);
-        cart.addItem(product(2L, "Tulips", "5.00", 10), 2);
+        cart.addItem(diver, 1);
+        cart.addItem(product(2L, "Chronograph", 500L, 10), 2);
         givenCart();
 
         CartResponse response = cartService.removeItem(CART_ID, 1L);
 
-        assertThat(response.items()).extracting(i -> i.productId()).containsExactly(2L);
-        assertThat(response.subtotal()).isEqualByComparingTo("10.00");
+        assertThat(response.items()).extracting(CartItemResponse::productId).containsExactly(2L);
+        assertThat(response.subtotal().amount()).isEqualTo(1_000L);
     }
 
     @Test
     void clearEmptiesCart() {
-        cart.addItem(roses, 1);
+        cart.addItem(diver, 1);
         givenCart();
 
         CartResponse response = cartService.clear(CART_ID);
@@ -174,11 +177,11 @@ class CartServiceTest {
         when(cartRepository.saveAndFlush(cart)).thenReturn(cart);
     }
 
-    static Product product(Long id, String name, String price, int stock) {
+    static Product product(Long id, String name, long price, int stock) {
         Product product = new Product();
         product.setId(id);
         product.setName(name);
-        product.setPrice(new BigDecimal(price));
+        product.setPrice(price);
         product.setStock(stock);
         return product;
     }

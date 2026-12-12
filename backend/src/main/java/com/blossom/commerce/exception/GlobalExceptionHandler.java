@@ -1,10 +1,12 @@
 package com.blossom.commerce.exception;
 
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -73,6 +75,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        if (ex.getCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()) {
+            String field = mismatch.getPath().stream()
+                    .map(ref -> ref.getFieldName() != null ? ref.getFieldName() : "[" + ref.getIndex() + "]")
+                    .collect(Collectors.joining("."));
+            String expected = mismatch.getTargetType() != null ? mismatch.getTargetType().getSimpleName() : "value";
+            return build(HttpStatus.BAD_REQUEST, VALIDATION_FAILED, request,
+                    List.of(new ApiError.FieldViolation(field, "must be a valid " + expected)));
+        }
         return build(HttpStatus.BAD_REQUEST, "Request body is not valid JSON", request);
     }
 

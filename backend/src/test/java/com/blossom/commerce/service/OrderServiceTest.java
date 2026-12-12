@@ -1,6 +1,7 @@
 package com.blossom.commerce.service;
 
 import static com.blossom.commerce.service.CartServiceTest.product;
+import static com.blossom.commerce.service.ProductServiceTest.USD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.blossom.commerce.dto.CheckoutRequest;
+import com.blossom.commerce.dto.Money;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.exception.BusinessException;
@@ -26,7 +28,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -44,25 +45,25 @@ class OrderServiceTest {
     @Mock
     private CartRepository cartRepository;
 
-    @InjectMocks
     private OrderService orderService;
 
     private Cart cart;
-    private Product roses;
-    private Product tulips;
+    private Product diver;
+    private Product chrono;
 
     @BeforeEach
     void setUp() {
+        orderService = new OrderService(orderRepository, cartRepository, USD);
         cart = new Cart();
         cart.setId(CART_ID);
-        roses = product(1L, "Roses", "10.00", 5);
-        tulips = product(2L, "Tulips", "7.50", 3);
+        diver = product(1L, "Diver", 1_000L, 5);
+        chrono = product(2L, "Chronograph", 750L, 3);
     }
 
     @Test
     void checkoutCreatesOrderDecrementsStockAndClearsCart() {
-        cart.addItem(roses, 2);
-        cart.addItem(tulips, 3);
+        cart.addItem(diver, 2);
+        cart.addItem(chrono, 3);
         when(cartRepository.findWithItemsById(CART_ID)).thenReturn(Optional.of(cart));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order order = inv.getArgument(0);
@@ -77,9 +78,9 @@ class OrderServiceTest {
         assertThat(response.customerEmail()).isEqualTo("ana@example.com");
         assertThat(response.items()).hasSize(2);
         assertThat(response.totalItems()).isEqualTo(5);
-        assertThat(response.total()).isEqualByComparingTo("42.50");
-        assertThat(roses.getStock()).isEqualTo(3);
-        assertThat(tulips.getStock()).isZero();
+        assertThat(response.total()).isEqualTo(new Money(4_250L, "USD", 2));
+        assertThat(diver.getStock()).isEqualTo(3);
+        assertThat(chrono.getStock()).isZero();
         assertThat(cart.isEmpty()).isTrue();
     }
 
@@ -104,16 +105,16 @@ class OrderServiceTest {
 
     @Test
     void checkoutFailsWithoutTouchingStockWhenAnyItemLacksStock() {
-        cart.addItem(roses, 2);
-        cart.addItem(tulips, 3);
-        tulips.setStock(1);
+        cart.addItem(diver, 2);
+        cart.addItem(chrono, 3);
+        chrono.setStock(1);
         when(cartRepository.findWithItemsById(CART_ID)).thenReturn(Optional.of(cart));
 
         assertThatThrownBy(() -> orderService.checkout(request()))
                 .isInstanceOf(InsufficientStockException.class)
-                .hasMessageContaining("Tulips");
-        assertThat(roses.getStock()).isEqualTo(5);
-        assertThat(tulips.getStock()).isEqualTo(1);
+                .hasMessageContaining("Chronograph");
+        assertThat(diver.getStock()).isEqualTo(5);
+        assertThat(chrono.getStock()).isEqualTo(1);
         assertThat(cart.getItems()).hasSize(2);
         verify(orderRepository, never()).save(any());
     }
@@ -153,12 +154,13 @@ class OrderServiceTest {
         return new CheckoutRequest(CART_ID, " Ana ", " Ana@Example.com ", " 1 Main St ");
     }
 
-    private static Order order(Long id) {
+    static Order order(Long id) {
         Order order = new Order();
         order.setId(id);
         order.setCustomerName("Ana");
         order.setCustomerEmail("ana@example.com");
         order.setShippingAddress("1 Main St");
+        order.setCurrency("USD", 2);
         return order;
     }
 }

@@ -11,8 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -35,15 +36,17 @@ class ProductControllerTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void createReturns201WithLocation() throws Exception {
+    void createReturns201WithLocationAndMoney() throws Exception {
         mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Roses", "89900.00", 10, "bouquets")))
+                        .content(productJson("Diver 300M", 129_900L, 10, "diving")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern(".*/api/products/\\d+$")))
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value("Roses"))
-                .andExpect(jsonPath("$.price").value(89900.00))
+                .andExpect(jsonPath("$.name").value("Diver 300M"))
+                .andExpect(jsonPath("$.price.amount").value(129_900))
+                .andExpect(jsonPath("$.price.currency").value("USD"))
+                .andExpect(jsonPath("$.price.decimals").value(2))
                 .andExpect(jsonPath("$.stock").value(10))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty());
     }
@@ -62,6 +65,16 @@ class ProductControllerTest {
     }
 
     @Test
+    void createWithDecimalPriceReturns400() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Diver\",\"price\":1299.99,\"stock\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("price"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be a valid Long"));
+    }
+
+    @Test
     void createWithMalformedJsonReturns400() throws Exception {
         mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -72,12 +85,13 @@ class ProductControllerTest {
 
     @Test
     void getReturnsProduct() throws Exception {
-        long id = createProduct("Orchid", "129900.00", 5, "plants");
+        long id = createProduct("Pilot Automatic", 89_500L, 5, "aviation");
 
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("Orchid"));
+                .andExpect(jsonPath("$.name").value("Pilot Automatic"))
+                .andExpect(jsonPath("$.price.amount").value(89_500));
     }
 
     @Test
@@ -98,25 +112,25 @@ class ProductControllerTest {
 
     @Test
     void listFiltersByNameAndCategoryAndPaginates() throws Exception {
-        createProduct("Red rose", "10.00", 1, "bouquets");
-        createProduct("White rose", "11.00", 1, "bouquets");
-        createProduct("Cactus", "12.00", 1, "plants");
+        createProduct("Steel Chronograph", 1_000L, 1, "sport");
+        createProduct("Gold Chronograph", 1_100L, 1, "sport");
+        createProduct("Field Watch", 1_200L, 1, "outdoor");
 
-        mockMvc.perform(get("/api/products").param("q", "rose"))
+        mockMvc.perform(get("/api/products").param("q", "chrono"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mockMvc.perform(get("/api/products").param("category", "PLANTS"))
+        mockMvc.perform(get("/api/products").param("category", "OUTDOOR"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].name").value("Cactus"));
+                .andExpect(jsonPath("$.content[0].name").value("Field Watch"));
 
         mockMvc.perform(get("/api/products").param("size", "2").param("page", "1").param("sort", "price,desc"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.content[0].name").value("Red rose"));
+                .andExpect(jsonPath("$.content[0].name").value("Steel Chronograph"));
     }
 
     @Test
@@ -128,14 +142,14 @@ class ProductControllerTest {
 
     @Test
     void updateReplacesProduct() throws Exception {
-        long id = createProduct("Sunflower", "64900.00", 30, "bouquets");
+        long id = createProduct("Dress Watch", 64_900L, 30, "dress");
 
         mockMvc.perform(put("/api/products/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Sunflower XL", "74900.00", 12, "bouquets")))
+                        .content(productJson("Dress Watch Rose Gold", 74_900L, 12, "dress")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Sunflower XL"))
-                .andExpect(jsonPath("$.price").value(74900.00))
+                .andExpect(jsonPath("$.name").value("Dress Watch Rose Gold"))
+                .andExpect(jsonPath("$.price.amount").value(74_900))
                 .andExpect(jsonPath("$.stock").value(12));
     }
 
@@ -143,13 +157,13 @@ class ProductControllerTest {
     void updateMissingReturns404() throws Exception {
         mockMvc.perform(put("/api/products/{id}", 999_999)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("X", "1.00", 1, null)))
+                        .content(productJson("X", 100L, 1, null)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deleteRemovesProduct() throws Exception {
-        long id = createProduct("Succulent", "19900.00", 50, "plants");
+        long id = createProduct("Digital Sport", 19_900L, 50, "sport");
 
         mockMvc.perform(delete("/api/products/{id}", id)).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
@@ -160,21 +174,20 @@ class ProductControllerTest {
         mockMvc.perform(delete("/api/products/{id}", 999_999)).andExpect(status().isNotFound());
     }
 
-    private long createProduct(String name, String price, int stock, String category) throws Exception {
+    private long createProduct(String name, long price, int stock, String category) throws Exception {
         String body = mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson(name, price, stock, category)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        JsonNode node = objectMapper.readTree(body);
-        return node.get("id").asLong();
+        return objectMapper.readTree(body).get("id").asLong();
     }
 
-    private String productJson(String name, String price, int stock, String category) throws Exception {
-        var map = new java.util.LinkedHashMap<String, Object>();
+    private String productJson(String name, long price, int stock, String category) throws Exception {
+        Map<String, Object> map = new LinkedHashMap<>();
         map.put("name", name);
         map.put("description", "Description of " + name);
-        map.put("price", new java.math.BigDecimal(price));
+        map.put("price", price);
         map.put("stock", stock);
         map.put("category", category);
         return objectMapper.writeValueAsString(map);

@@ -1,27 +1,27 @@
 package com.blossom.commerce.dto;
 
+import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.model.CartItem;
 import com.blossom.commerce.model.Product;
-import java.math.BigDecimal;
 
 public record CartItemResponse(
         Long productId,
         String productName,
         String imageUrl,
-        BigDecimal unitPrice,
+        Money unitPrice,
         int quantity,
-        BigDecimal lineTotal,
+        Money lineTotal,
         int availableStock) {
 
-    public static CartItemResponse from(CartItem item) {
+    public static CartItemResponse from(CartItem item, CurrencyProperties currency) {
         Product product = item.getProduct();
         return new CartItemResponse(
                 product.getId(),
                 product.getName(),
                 product.getImageUrl(),
-                product.getPrice(),
+                Money.of(product.getPrice(), currency),
                 item.getQuantity(),
-                item.getLineTotal(),
+                Money.of(item.getLineTotal(), currency),
                 product.getStock());
     }
 }

@@ -10,7 +10,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,8 +75,9 @@ public class Cart {
         return items.stream().mapToInt(CartItem::getQuantity).sum();
     }
 
-    public BigDecimal getSubtotal() {
-        return items.stream().map(CartItem::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    /** Subtotal in minor units. */
+    public long getSubtotal() {
+        return items.stream().mapToLong(CartItem::getLineTotal).reduce(0L, Math::addExact);
     }
 
     public void touch() {

@@ -2,7 +2,6 @@ package com.blossom.commerce.config;
 
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.ProductRepository;
-import java.math.BigDecimal;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,20 +31,20 @@ public class DataSeeder implements SmartInitializingSingleton {
             return;
         }
         List<Product> products = List.of(
-                product("Ramo de rosas rojas", "Doce rosas rojas frescas con follaje", "89900.00", 25, "bouquets"),
-                product("Orquídea phalaenopsis", "Orquídea blanca en matera de cerámica", "129900.00", 10, "plants"),
-                product("Girasoles de temporada", "Bouquet de seis girasoles", "64900.00", 30, "bouquets"),
-                product("Suculenta mini", "Suculenta en matera de barro", "19900.00", 50, "plants"),
-                product("Caja de tulipanes", "Caja con nueve tulipanes surtidos", "109900.00", 15, "arreglos"));
+                product("Ramo de rosas rojas", "Doce rosas rojas frescas con follaje", 8990000L, 25, "bouquets"),
+                product("Orquídea phalaenopsis", "Orquídea blanca en matera de cerámica", 12990000L, 10, "plants"),
+                product("Girasoles de temporada", "Bouquet de seis girasoles", 6490000L, 30, "bouquets"),
+                product("Suculenta mini", "Suculenta en matera de barro", 1990000L, 50, "plants"),
+                product("Caja de tulipanes", "Caja con nueve tulipanes surtidos", 10990000L, 15, "arreglos"));
         productRepository.saveAll(products);
         log.info("Sample catalog loaded: {} products", products.size());
     }
 
-    private static Product product(String name, String description, String price, int stock, String category) {
+    private static Product product(String name, String description, long price, int stock, String category) {
         Product product = new Product();
         product.setName(name);
         product.setDescription(description);
-        product.setPrice(new BigDecimal(price));
+        product.setPrice(price);
         product.setStock(stock);
         product.setCategory(category);
         return product;

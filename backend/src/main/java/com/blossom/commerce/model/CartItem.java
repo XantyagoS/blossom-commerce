@@ -10,7 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "cart_items",
@@ -41,9 +40,9 @@ public class CartItem {
         this.quantity = quantity;
     }
 
-    /** Line total using the product's current price. */
-    public BigDecimal getLineTotal() {
-        return product.getPrice().multiply(BigDecimal.valueOf(quantity));
+    /** Line total in minor units, using the product's current price. */
+    public long getLineTotal() {
+        return Math.multiplyExact(product.getPrice(), quantity);
     }
 
     public Long getId() {

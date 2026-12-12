@@ -9,7 +9,6 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -26,8 +25,9 @@ public class Product {
     @Column(length = 1000)
     private String description;
 
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal price;
+    /** Price in minor units of the store currency (e.g. cents). */
+    @Column(nullable = false)
+    private long price;
 
     @Column(nullable = false)
     private int stock;
@@ -94,11 +94,11 @@ public class Product {
         this.description = description;
     }
 
-    public BigDecimal getPrice() {
+    public long getPrice() {
         return price;
     }
 
-    public void setPrice(BigDecimal price) {
+    public void setPrice(long price) {
         this.price = price;
     }
 

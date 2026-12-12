@@ -26,12 +26,22 @@ spring:
       enabled: ${H2_CONSOLE_ENABLED:true}
       path: /h2-console
 
+  jackson:
+    deserialization:
+      # Reject 1299.99 for integer fields such as price instead of silently truncating it.
+      accept-float-as-int: false
+
   data:
     web:
       pageable:
         max-page-size: 100
 
 app:
+  # Amounts are stored as integers in minor units of this currency (e.g. cents).
+  # decimals defaults to the ISO 4217 value for the code (USD=2, JPY=0).
+  currency:
+    code: ${APP_CURRENCY:USD}
+    decimals: ${APP_CURRENCY_DECIMALS:}
   seed:
     enabled: ${SEED_ENABLED:true}
   cors:

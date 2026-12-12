@@ -1,15 +1,17 @@
 package com.blossom.commerce.dto;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 
 /**
  * Payload used to create or replace a product.
+ *
+ * @param price price as an integer number of minor units of the store currency
+ *              (e.g. 129900 = USD 1,299.00 when the currency has 2 decimals)
  */
 public record ProductRequest(
         @NotBlank(message = "name is required")
@@ -20,9 +22,9 @@ public record ProductRequest(
         String description,
 
         @NotNull(message = "price is required")
-        @DecimalMin(value = "0.01", message = "price must be greater than 0")
-        @Digits(integer = 10, fraction = 2, message = "price allows up to 10 integer digits and 2 decimals")
-        BigDecimal price,
+        @Positive(message = "price must be greater than 0")
+        @Max(value = MAX_PRICE, message = "price must be at most " + MAX_PRICE + " minor units")
+        Long price,
 
         @NotNull(message = "stock is required")
         @Min(value = 0, message = "stock must not be negative")
@@ -33,4 +35,7 @@ public record ProductRequest(
 
         @Size(max = 500, message = "imageUrl must be at most 500 characters")
         String imageUrl) {
+
+    /** Upper bound that keeps order totals (max 999 units per line) far from overflowing a long. */
+    public static final long MAX_PRICE = 1_000_000_000_000L;
 }

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.blossom.commerce.config.CurrencyProperties;
+import com.blossom.commerce.dto.Money;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
@@ -14,13 +16,12 @@ import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.CartItemRepository;
 import com.blossom.commerce.repository.ProductRepository;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -30,18 +31,24 @@ import org.springframework.data.jpa.domain.Specification;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
+    static final CurrencyProperties USD = CurrencyProperties.of("USD");
+
     @Mock
     private ProductRepository productRepository;
 
     @Mock
     private CartItemRepository cartItemRepository;
 
-    @InjectMocks
     private ProductService productService;
+
+    @BeforeEach
+    void setUp() {
+        productService = new ProductService(productRepository, cartItemRepository, USD);
+    }
 
     @Test
     void createTrimsFieldsAndSaves() {
-        ProductRequest request = new ProductRequest("  Roses  ", "  ", new BigDecimal("10.50"), 5, " bouquets ", null);
+        ProductRequest request = new ProductRequest("  Diver 300M  ", "  ", 129_900L, 5, " diving ", null);
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> withId(inv.getArgument(0), 1L));
 
         ProductResponse response = productService.create(request);
@@ -49,20 +56,32 @@ class ProductServiceTest {
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
         Product saved = captor.getValue();
-        assertThat(saved.getName()).isEqualTo("Roses");
+        assertThat(saved.getName()).isEqualTo("Diver 300M");
         assertThat(saved.getDescription()).isNull();
-        assertThat(saved.getCategory()).isEqualTo("bouquets");
+        assertThat(saved.getCategory()).isEqualTo("diving");
+        assertThat(saved.getPrice()).isEqualTo(129_900L);
         assertThat(response.id()).isEqualTo(1L);
-        assertThat(response.price()).isEqualByComparingTo("10.50");
+        assertThat(response.price()).isEqualTo(new Money(129_900L, "USD", 2));
+    }
+
+    @Test
+    void responseUsesConfiguredCurrencyDecimals() {
+        ProductService yenService = new ProductService(productRepository, cartItemRepository,
+                CurrencyProperties.of("JPY"));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Field Watch", 3)));
+
+        ProductResponse response = yenService.findById(7L);
+
+        assertThat(response.price()).isEqualTo(new Money(10_000L, "JPY", 0));
     }
 
     @Test
     void findByIdReturnsProduct() {
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Tulip", 3)));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Field Watch", 3)));
 
         ProductResponse response = productService.findById(7L);
 
-        assertThat(response.name()).isEqualTo("Tulip");
+        assertThat(response.name()).isEqualTo("Field Watch");
         assertThat(response.stock()).isEqualTo(3);
     }
 
@@ -96,9 +115,10 @@ class ProductServiceTest {
         when(productRepository.saveAndFlush(existing)).thenReturn(existing);
 
         ProductResponse response = productService.update(3L,
-                new ProductRequest("New", "desc", new BigDecimal("20.00"), 8, "plants", "http://img"));
+                new ProductRequest("New", "desc", 20_000L, 8, "dress", "http://img"));
 
         assertThat(response.name()).isEqualTo("New");
+        assertThat(response.price().amount()).isEqualTo(20_000L);
         assertThat(response.stock()).isEqualTo(8);
         assertThat(response.imageUrl()).isEqualTo("http://img");
     }
@@ -107,8 +127,7 @@ class ProductServiceTest {
     void updateThrowsWhenMissing() {
         when(productRepository.findById(3L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.update(3L,
-                new ProductRequest("X", null, BigDecimal.ONE, 1, null, null)))
+        assertThatThrownBy(() -> productService.update(3L, new ProductRequest("X", null, 100L, 1, null, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(productRepository, never()).saveAndFlush(any());
     }
@@ -137,7 +156,7 @@ class ProductServiceTest {
         Product product = new Product();
         product.setId(id);
         product.setName(name);
-        product.setPrice(new BigDecimal("10.00"));
+        product.setPrice(10_000L);
         product.setStock(stock);
         return product;
     }
