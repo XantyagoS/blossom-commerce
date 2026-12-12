@@ -1,6 +1,5 @@
 package com.blossom.commerce.service;
 
-import static com.blossom.commerce.service.ProductServiceTest.USD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,7 +43,7 @@ class CartServiceTest {
 
     @BeforeEach
     void setUp() {
-        cartService = new CartService(cartRepository, productRepository, USD);
+        cartService = new CartService(cartRepository, productRepository);
         cart = new Cart();
         cart.setId(CART_ID);
         diver = product(1L, "Diver", 1_000L, 5);

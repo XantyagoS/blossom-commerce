@@ -1,6 +1,5 @@
 package com.blossom.commerce.dto;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.model.Product;
 import java.time.Instant;
 
@@ -15,12 +14,12 @@ public record ProductResponse(
         Instant createdAt,
         Instant updatedAt) {
 
-    public static ProductResponse from(Product product, CurrencyProperties currency) {
+    public static ProductResponse from(Product product) {
         return new ProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getDescription(),
-                Money.of(product.getPrice(), currency),
+                Money.of(product.getPrice()),
                 product.getStock(),
                 product.getCategory(),
                 product.getImageUrl(),

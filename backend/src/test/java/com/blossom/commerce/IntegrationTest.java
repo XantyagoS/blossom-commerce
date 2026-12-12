@@ -25,8 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
         "DB_URL=jdbc:h2:mem:blossom-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
         "DB_USERNAME=sa",
         "DB_PASSWORD=",
-        "APP_CURRENCY=USD",
-        "APP_CURRENCY_DECIMALS=",
         "app.seed.enabled=false",
         "spring.h2.console.enabled=false"
 })

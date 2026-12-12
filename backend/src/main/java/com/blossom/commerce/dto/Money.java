@@ -1,6 +1,6 @@
 package com.blossom.commerce.dto;
 
-import com.blossom.commerce.config.CurrencyProperties;
+import com.blossom.commerce.model.StoreCurrency;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -13,7 +13,8 @@ public record Money(
         @Schema(description = "ISO 4217 currency code", example = "USD") String currency,
         @Schema(description = "Number of minor-unit digits", example = "2") int decimals) {
 
-    public static Money of(long amount, CurrencyProperties currency) {
-        return new Money(amount, currency.code(), currency.decimals());
+    /** Amount in minor units of the store currency ({@link StoreCurrency}). */
+    public static Money of(long amount) {
+        return new Money(amount, StoreCurrency.CODE, StoreCurrency.DECIMALS);
     }
 }

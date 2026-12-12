@@ -1,6 +1,5 @@
 package com.blossom.commerce.service;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
@@ -21,13 +20,10 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CartItemRepository cartItemRepository;
-    private final CurrencyProperties currency;
 
-    public ProductService(ProductRepository productRepository, CartItemRepository cartItemRepository,
-                          CurrencyProperties currency) {
+    public ProductService(ProductRepository productRepository, CartItemRepository cartItemRepository) {
         this.productRepository = productRepository;
         this.cartItemRepository = cartItemRepository;
-        this.currency = currency;
     }
 
     public PageResponse<ProductResponse> findAll(String query, String category, Pageable pageable) {
@@ -68,7 +64,7 @@ public class ProductService {
     }
 
     private ProductResponse toResponse(Product product) {
-        return ProductResponse.from(product, currency);
+        return ProductResponse.from(product);
     }
 
     private static void apply(Product product, ProductRequest request) {

@@ -44,7 +44,7 @@ public class Order {
     @Column(nullable = false)
     private long total;
 
-    /** Currency and decimals are stored so later configuration changes do not alter past orders. */
+    /** Currency and decimals in effect at checkout, stored with the order for traceability. */
     @Column(nullable = false, length = 3)
     private String currency;
 

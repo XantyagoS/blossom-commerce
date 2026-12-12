@@ -1,6 +1,5 @@
 package com.blossom.commerce.service;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.CheckoutRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
@@ -13,6 +12,7 @@ import com.blossom.commerce.model.CartItem;
 import com.blossom.commerce.model.Order;
 import com.blossom.commerce.model.OrderStatus;
 import com.blossom.commerce.model.Product;
+import com.blossom.commerce.model.StoreCurrency;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
 import java.time.Clock;
@@ -33,14 +33,11 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
-    private final CurrencyProperties currency;
     private final Clock clock;
 
-    public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
-                        CurrencyProperties currency, Clock clock) {
+    public OrderService(OrderRepository orderRepository, CartRepository cartRepository, Clock clock) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
-        this.currency = currency;
         this.clock = clock;
     }
 
@@ -60,7 +57,7 @@ public class OrderService {
         order.setCustomerName(request.customerName().trim());
         order.setCustomerEmail(request.customerEmail().trim().toLowerCase(Locale.ROOT));
         order.setShippingAddress(request.shippingAddress().trim());
-        order.setCurrency(currency.code(), currency.decimals());
+        order.setCurrency(StoreCurrency.CODE, StoreCurrency.DECIMALS);
 
         // Validate the whole cart first so stock is never partially decremented.
         for (CartItem item : cart.getItems()) {

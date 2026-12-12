@@ -1,6 +1,5 @@
 package com.blossom.commerce.dto;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.model.Cart;
 import java.time.Instant;
 import java.util.List;
@@ -14,12 +13,12 @@ public record CartResponse(
         Instant createdAt,
         Instant updatedAt) {
 
-    public static CartResponse from(Cart cart, CurrencyProperties currency) {
+    public static CartResponse from(Cart cart) {
         return new CartResponse(
                 cart.getId(),
-                cart.getItems().stream().map(item -> CartItemResponse.from(item, currency)).toList(),
+                cart.getItems().stream().map(CartItemResponse::from).toList(),
                 cart.getTotalItems(),
-                Money.of(cart.getSubtotal(), currency),
+                Money.of(cart.getSubtotal()),
                 cart.getCreatedAt(),
                 cart.getUpdatedAt());
     }

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.Money;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
@@ -31,8 +30,6 @@ import org.springframework.data.jpa.domain.Specification;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
-    static final CurrencyProperties USD = CurrencyProperties.of("USD");
-
     @Mock
     private ProductRepository productRepository;
 
@@ -43,7 +40,7 @@ class ProductServiceTest {
 
     @BeforeEach
     void setUp() {
-        productService = new ProductService(productRepository, cartItemRepository, USD);
+        productService = new ProductService(productRepository, cartItemRepository);
     }
 
     @Test
@@ -62,17 +59,6 @@ class ProductServiceTest {
         assertThat(saved.getPrice()).isEqualTo(129_900L);
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.price()).isEqualTo(new Money(129_900L, "USD", 2));
-    }
-
-    @Test
-    void responseUsesConfiguredCurrencyDecimals() {
-        ProductService yenService = new ProductService(productRepository, cartItemRepository,
-                CurrencyProperties.of("JPY"));
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Field Watch", 3)));
-
-        ProductResponse response = yenService.findById(7L);
-
-        assertThat(response.price()).isEqualTo(new Money(10_000L, "JPY", 0));
     }
 
     @Test

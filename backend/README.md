@@ -49,8 +49,6 @@ precedence over `.env`.
 | `DB_PASSWORD`           | *(empty)*                                               | Database password                           |
 | `JPA_DDL_AUTO`          | `update`                                                | Hibernate schema management                 |
 | `H2_CONSOLE_ENABLED`    | `true`                                                  | H2 web console                              |
-| `APP_CURRENCY`          | `USD`                                                   | ISO 4217 store currency                     |
-| `APP_CURRENCY_DECIMALS` | ISO default for the currency                            | Minor-unit digits (0–4)                     |
 | `SEED_ENABLED`          | `true`                                                  | Load sample watches into an empty database  |
 | `CORS_ALLOWED_ORIGINS`  | `http://localhost:5173`                                 | Comma-separated allowed origins             |
 
@@ -70,19 +68,18 @@ com.blossom.commerce
 ├── dto          # Request/response records with validation
 ├── model        # JPA entities
 ├── exception    # Domain exceptions and GlobalExceptionHandler
-└── config       # Currency, CORS, OpenAPI, clock and sample data
+└── config       # CORS, OpenAPI, clock and sample data
 ```
 
 Design decisions:
 
-- **Money as integers.** Every amount is stored as a `long` number of **minor units**: USD 1,299.00 is
-  stored as `129900`, which avoids floating-point rounding. The store currency comes from `APP_CURRENCY`,
-  and its decimals default to the ISO 4217 value (USD = 2, JPY = 0).
+- **Money as integers.** Every amount is stored as a `long` number of **minor units** (cents): USD 1,299.00
+  is stored as `129900`, which avoids floating-point rounding. The currency (USD) and its number of decimal
+  digits (2) are fixed in code in `model/StoreCurrency`, not configured through the environment.
   - Requests send plain integers.
   - Responses return a `Money` object: `{"amount": 129900, "currency": "USD", "decimals": 2}`. Display it
     as `amount / 10^decimals`.
   - Fractional numbers such as `1299.99` are rejected with a 400, never truncated.
-  - Each order stores its own currency and decimals, so later configuration changes do not alter it.
 - **Carts are identified by a UUID**, not a sequential id, so nobody can guess another person's cart.
   The API has no authentication.
 - **Stock** is validated when items are added or changed, but it is only decremented at checkout.

@@ -43,11 +43,6 @@ spring:
         max-page-size: 100
 
 app:
-  # Amounts are stored as integers in minor units of this currency (e.g. cents).
-  # decimals defaults to the ISO 4217 value for the code (USD=2, JPY=0).
-  currency:
-    code: ${APP_CURRENCY:USD}
-    decimals: ${APP_CURRENCY_DECIMALS:}
   seed:
     enabled: ${SEED_ENABLED:true}
   cors:

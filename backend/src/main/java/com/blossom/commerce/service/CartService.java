@@ -1,6 +1,5 @@
 package com.blossom.commerce.service;
 
-import com.blossom.commerce.config.CurrencyProperties;
 import com.blossom.commerce.dto.AddCartItemRequest;
 import com.blossom.commerce.dto.CartResponse;
 import com.blossom.commerce.dto.UpdateCartItemRequest;
@@ -21,13 +20,10 @@ public class CartService {
 
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
-    private final CurrencyProperties currency;
 
-    public CartService(CartRepository cartRepository, ProductRepository productRepository,
-                       CurrencyProperties currency) {
+    public CartService(CartRepository cartRepository, ProductRepository productRepository) {
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
-        this.currency = currency;
     }
 
     @Transactional
@@ -87,7 +83,7 @@ public class CartService {
     }
 
     private CartResponse toResponse(Cart cart) {
-        return CartResponse.from(cart, currency);
+        return CartResponse.from(cart);
     }
 
     Cart getCart(UUID cartId) {
