@@ -4,8 +4,13 @@ import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
 import com.blossom.commerce.service.ProductService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -23,6 +28,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/products")
+@Tag(name = "Products", description = "Watch catalog")
 public class ProductController {
 
     private final ProductService productService;
@@ -32,19 +38,34 @@ public class ProductController {
     }
 
     @GetMapping
+    @Operation(summary = "List products",
+            description = "Paginated list. Supports `sort` by any product field, e.g. `price,desc` (default `id,asc`). "
+                    + "Max page size is 100.")
+    @ApiResponse(responseCode = "200", description = "Page of products")
+    @ApiErrorResponses.BadRequest
     public PageResponse<ProductResponse> list(
+            @Parameter(description = "Case-insensitive partial match on the name", example = "chrono")
             @RequestParam(required = false) String q,
+            @Parameter(description = "Exact category, case-insensitive", example = "diving")
             @RequestParam(required = false) String category,
+            @ParameterObject
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
         return productService.findAll(q, category, pageable);
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get a product")
+    @ApiResponse(responseCode = "200", description = "The product")
+    @ApiErrorResponses.BadRequest
+    @ApiErrorResponses.NotFound
     public ProductResponse get(@PathVariable Long id) {
         return productService.findById(id);
     }
 
     @PostMapping
+    @Operation(summary = "Create a product", description = "`price` is an integer in minor units (e.g. cents).")
+    @ApiResponse(responseCode = "201", description = "Created; the Location header points to the new product")
+    @ApiErrorResponses.BadRequest
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
         ProductResponse created = productService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -53,11 +74,20 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Replace a product", description = "Full replacement: every field is overwritten.")
+    @ApiResponse(responseCode = "200", description = "The updated product")
+    @ApiErrorResponses.BadRequest
+    @ApiErrorResponses.NotFound
+    @ApiErrorResponses.Conflict
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
         return productService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a product",
+            description = "Also removes it from every cart. Existing orders keep their snapshot of the product.")
+    @ApiResponse(responseCode = "204", description = "Deleted")
+    @ApiErrorResponses.NotFound
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();
