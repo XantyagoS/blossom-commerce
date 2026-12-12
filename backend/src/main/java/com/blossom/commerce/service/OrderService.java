@@ -1,6 +1,7 @@
 package com.blossom.commerce.service;
 
 import com.blossom.commerce.dto.CheckoutRequest;
+import com.blossom.commerce.dto.OrderItemRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.PaymentRequest;
@@ -8,19 +9,26 @@ import com.blossom.commerce.exception.BusinessException;
 import com.blossom.commerce.exception.InsufficientStockException;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Cart;
-import com.blossom.commerce.model.CartItem;
 import com.blossom.commerce.model.Order;
 import com.blossom.commerce.model.OrderStatus;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.model.StoreCurrency;
+import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
+import com.blossom.commerce.repository.ProductRepository;
+import com.blossom.commerce.repository.UserRepository;
 import com.blossom.commerce.security.AuthenticatedUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -40,46 +48,89 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
+    private final ProductRepository productRepository;
+    private final UserRepository userRepository;
     private final Clock clock;
 
-    public OrderService(OrderRepository orderRepository, CartRepository cartRepository, Clock clock) {
+    public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
+                        ProductRepository productRepository, UserRepository userRepository, Clock clock) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
+        this.productRepository = productRepository;
+        this.userRepository = userRepository;
         this.clock = clock;
     }
 
     /**
-     * Creates an order from the user's cart: validates and decrements stock,
-     * snapshots current names and prices, and empties the cart. All or nothing.
+     * Places an order with one or more products: from the user's cart (then emptied), or from the
+     * {@code items} of the request (the cart is left untouched). Validates and decrements stock and
+     * snapshots current names and prices. All or nothing.
      */
     @Transactional
     public OrderResponse checkout(Long userId, CheckoutRequest request) {
+        return request.fromCart() ? checkoutCart(userId, request) : checkoutItems(userId, request);
+    }
+
+    private OrderResponse checkoutCart(Long userId, CheckoutRequest request) {
         Cart cart = cartRepository.findWithItemsByOwnerId(userId)
                 .orElseThrow(() -> new BusinessException(EMPTY_CART));
         if (cart.isEmpty()) {
             throw new BusinessException(EMPTY_CART);
         }
+        List<Line> lines = cart.getItems().stream()
+                .map(item -> new Line(item.getProduct(), item.getQuantity()))
+                .toList();
+        OrderResponse order = placeOrder(cart.getOwner(), request.shippingAddress(), lines);
+        cart.clear();
+        return order;
+    }
 
+    private OrderResponse checkoutItems(Long userId, CheckoutRequest request) {
+        User customer = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "User no longer exists"));
+
+        // Merge repeated products, keeping the order in which they were first listed.
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        for (OrderItemRequest item : request.items()) {
+            quantities.merge(item.productId(), item.quantity(), Math::addExact);
+        }
+        Map<Long, Product> products = productRepository.findAllById(quantities.keySet()).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        List<Line> lines = quantities.entrySet().stream()
+                .map(entry -> {
+                    Product product = products.get(entry.getKey());
+                    if (product == null) {
+                        throw ResourceNotFoundException.of("Product", entry.getKey());
+                    }
+                    return new Line(product, entry.getValue());
+                })
+                .toList();
+        return placeOrder(customer, request.shippingAddress(), lines);
+    }
+
+    private OrderResponse placeOrder(User customer, String shippingAddress, List<Line> lines) {
         Order order = new Order();
-        order.setCustomer(cart.getOwner());
-        order.setShippingAddress(request.shippingAddress().trim());
+        order.setCustomer(customer);
+        order.setShippingAddress(shippingAddress.trim());
         order.setCurrency(StoreCurrency.CODE, StoreCurrency.DECIMALS);
 
-        // Validate the whole cart first so stock is never partially decremented.
-        for (CartItem item : cart.getItems()) {
-            Product product = item.getProduct();
-            if (!product.hasStock(item.getQuantity())) {
-                throw new InsufficientStockException(product.getName(), item.getQuantity(), product.getStock());
+        // Validate every line first so stock is never partially decremented.
+        for (Line line : lines) {
+            if (!line.product().hasStock(line.quantity())) {
+                throw new InsufficientStockException(line.product().getName(), line.quantity(),
+                        line.product().getStock());
             }
         }
-        for (CartItem item : cart.getItems()) {
-            item.getProduct().decreaseStock(item.getQuantity());
-            order.addItem(item.getProduct(), item.getQuantity());
+        for (Line line : lines) {
+            line.product().decreaseStock(line.quantity());
+            order.addItem(line.product(), line.quantity());
         }
+        return OrderResponse.from(orderRepository.save(order));
+    }
 
-        Order saved = orderRepository.save(order);
-        cart.clear();
-        return OrderResponse.from(saved);
+    /** A product and the quantity ordered of it. */
+    private record Line(Product product, int quantity) {
     }
 
     /**

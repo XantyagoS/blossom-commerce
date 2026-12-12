@@ -39,6 +39,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
         + "Customers only see their own orders; admins see every order.")
 public class OrderController {
 
+    private static final SortWhitelist SORTABLE = SortWhitelist.of("id", "createdAt", "status", "total", "paidAt");
+
     private final OrderService orderService;
 
     public OrderController(OrderService orderService) {
@@ -64,7 +66,8 @@ public class OrderController {
     }
 
     @GetMapping
-    @Operation(summary = "List orders", description = "Customers get their own orders; admins get all. Newest first.")
+    @Operation(summary = "List orders", description = "Customers get their own orders; admins get all. Newest first. "
+            + "`sort` accepts id, createdAt, status, total and paidAt.")
     @ApiResponse(responseCode = "200", description = "Page of orders")
     @ApiErrorResponses.BadRequest
     @ApiErrorResponses.Unauthorized
@@ -75,7 +78,7 @@ public class OrderController {
             @RequestParam(required = false) String email,
             @ParameterObject
             @PageableDefault(size = 20, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
-        return orderService.findAll(AuthenticatedUser.from(jwt), email, pageable);
+        return orderService.findAll(AuthenticatedUser.from(jwt), email, SORTABLE.check(pageable));
     }
 
     @GetMapping("/{id}")

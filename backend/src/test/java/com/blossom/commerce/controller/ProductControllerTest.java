@@ -1,5 +1,6 @@
 package com.blossom.commerce.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -187,6 +188,55 @@ class ProductControllerTest {
         mockMvc.perform(get("/api/products").param("sort", "nope"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void listRejectsSortingByInternalFields() throws Exception {
+        mockMvc.perform(get("/api/products").param("sort", "version,desc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Cannot sort by property 'version'; allowed: "
+                        + "category, createdAt, id, name, price, stock, updatedAt"));
+    }
+
+    @Test
+    void listFiltersByInclusivePriceRange() throws Exception {
+        createProduct("Cheap Daisy", 1_000L, 1, "range-test");
+        createProduct("Mid Lily", 2_500L, 1, "range-test");
+        createProduct("Pricey Orchid", 5_000L, 1, "range-test");
+
+        mockMvc.perform(get("/api/products").param("category", "range-test")
+                        .param("minPrice", "2500").param("maxPrice", "5000").param("sort", "price"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Mid Lily", "Pricey Orchid")));
+
+        mockMvc.perform(get("/api/products").param("category", "range-test").param("maxPrice", "2499"))
+                .andExpect(jsonPath("$.content[*].name", contains("Cheap Daisy")));
+
+        mockMvc.perform(get("/api/products").param("category", "range-test").param("minPrice", "5001"))
+                .andExpect(jsonPath("$.content", hasSize(0)));
+    }
+
+    @Test
+    void listWithInvalidPriceRangeReturns400() throws Exception {
+        mockMvc.perform(get("/api/products").param("minPrice", "5000").param("maxPrice", "1000"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("minPrice must not be greater than maxPrice"));
+
+        mockMvc.perform(get("/api/products").param("minPrice", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("minPrice"));
+    }
+
+    @Test
+    void categoriesAreDistinctLowerCasedSortedAndPublic() throws Exception {
+        createProduct("A", 1_000L, 1, "Plants");
+        createProduct("B", 1_000L, 1, "plants");
+        createProduct("C", 1_000L, 1, "bouquets");
+        createProduct("D", 1_000L, 1, null);
+
+        mockMvc.perform(get("/api/products/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", contains("bouquets", "plants")));
     }
 
     @Test

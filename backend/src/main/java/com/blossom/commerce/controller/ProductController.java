@@ -10,7 +10,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.net.URI;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -32,6 +34,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @Tag(name = "Products", description = "Flower catalog. Reading is public; changes require the ADMIN role.")
 public class ProductController {
 
+    private static final SortWhitelist SORTABLE =
+            SortWhitelist.of("id", "name", "price", "stock", "category", "createdAt", "updatedAt");
+
     private final ProductService productService;
 
     public ProductController(ProductService productService) {
@@ -40,8 +45,9 @@ public class ProductController {
 
     @GetMapping
     @Operation(summary = "List products",
-            description = "Paginated list. Supports `sort` by any product field, e.g. `price,desc` (default `id,asc`). "
-                    + "Max page size is 100.")
+            description = "Paginated list. Filters are combined with AND; prices are in minor units (cents) and "
+                    + "inclusive. `sort` accepts id, name, price, stock, category, createdAt and updatedAt, "
+                    + "e.g. `price,desc` (default `id,asc`). Max page size is 100.")
     @ApiResponse(responseCode = "200", description = "Page of products")
     @ApiErrorResponses.BadRequest
     public PageResponse<ProductResponse> list(
@@ -49,9 +55,20 @@ public class ProductController {
             @RequestParam(required = false) String q,
             @Parameter(description = "Exact category, case-insensitive", example = "bouquets")
             @RequestParam(required = false) String category,
+            @Parameter(description = "Minimum price in minor units, inclusive", example = "2000")
+            @RequestParam(required = false) @PositiveOrZero(message = "must be zero or greater") Long minPrice,
+            @Parameter(description = "Maximum price in minor units, inclusive", example = "6000")
+            @RequestParam(required = false) @PositiveOrZero(message = "must be zero or greater") Long maxPrice,
             @ParameterObject
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
-        return productService.findAll(q, category, pageable);
+        return productService.findAll(q, category, minPrice, maxPrice, SORTABLE.check(pageable));
+    }
+
+    @GetMapping("/categories")
+    @Operation(summary = "List categories", description = "Distinct product categories, lower-cased and sorted.")
+    @ApiResponse(responseCode = "200", description = "Category names")
+    public List<String> categories() {
+        return productService.findCategories();
     }
 
     @GetMapping("/{id}")

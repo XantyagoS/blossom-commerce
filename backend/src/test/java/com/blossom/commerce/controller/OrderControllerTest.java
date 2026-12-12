@@ -2,6 +2,7 @@ package com.blossom.commerce.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +18,7 @@ import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.ProductRepository;
 import com.blossom.commerce.support.TestUsers;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +42,9 @@ class OrderControllerTest {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private User anaUser;
     private String ana;
@@ -95,15 +100,76 @@ class OrderControllerTest {
         Product roses = productRepository.findById(rosesId).orElseThrow();
         roses.setPrice(9_900L);
         productRepository.saveAndFlush(roses);
-        mockMvc.perform(delete("/api/products/{id}", rosesId).header(AUTHORIZATION, admin))
-                .andExpect(status().isNoContent());
+        entityManager.clear();
 
         mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
-                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].productId").value(rosesId))
+                .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000));
+
+        mockMvc.perform(delete("/api/products/{id}", rosesId).header(AUTHORIZATION, admin))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        // The link to the product is gone (ON DELETE SET NULL); the snapshot stays.
+        mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].productId").value(nullValue()))
                 .andExpect(jsonPath("$.items[0].productName").value("Roses"))
                 .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000))
                 .andExpect(jsonPath("$.total.amount").value(1_000));
+    }
+
+    @Test
+    void ordersCanBePlacedWithItemsWithoutUsingTheCart() throws Exception {
+        fillCart(ana, Map.of(tulipsId, 1));
+
+        mockMvc.perform(post("/api/orders").header(AUTHORIZATION, ana)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shippingAddress\":\"1 Main St\",\"items\":["
+                                + "{\"productId\":" + rosesId + ",\"quantity\":2},"
+                                + "{\"productId\":" + tulipsId + ",\"quantity\":3}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].productId").value(rosesId))
+                .andExpect(jsonPath("$.totalItems").value(5))
+                .andExpect(jsonPath("$.total.amount").value(4_250));
+
+        mockMvc.perform(get("/api/products/{id}", rosesId)).andExpect(jsonPath("$.stock").value(3));
+        mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana)).andExpect(jsonPath("$.items", hasSize(1)));
+    }
+
+    @Test
+    void orderWithInvalidItemsReturns400() throws Exception {
+        mockMvc.perform(post("/api/orders").header(AUTHORIZATION, ana)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shippingAddress\":\"1 Main St\",\"items\":[]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("items"));
+
+        mockMvc.perform(post("/api/orders").header(AUTHORIZATION, ana)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shippingAddress\":\"1 Main St\",\"items\":[{\"productId\":" + rosesId
+                                + ",\"quantity\":0}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("items[0].quantity"));
+    }
+
+    @Test
+    void orderWithUnknownProductReturns404() throws Exception {
+        mockMvc.perform(post("/api/orders").header(AUTHORIZATION, ana)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shippingAddress\":\"1 Main St\",\"items\":[{\"productId\":999999,\"quantity\":1}]}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Product with id 999999 not found"));
+    }
+
+    @Test
+    void listRejectsSortingByFieldsOutsideTheWhitelist() throws Exception {
+        mockMvc.perform(get("/api/orders").header(AUTHORIZATION, ana).param("sort", "version"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/orders").header(AUTHORIZATION, ana).param("sort", "total,desc"))
+                .andExpect(status().isOk());
     }
 
     @Test

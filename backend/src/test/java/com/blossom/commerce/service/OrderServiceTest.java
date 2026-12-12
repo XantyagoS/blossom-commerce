@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.blossom.commerce.dto.CheckoutRequest;
 import com.blossom.commerce.dto.Money;
+import com.blossom.commerce.dto.OrderItemRequest;
 import com.blossom.commerce.dto.OrderResponse;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.PaymentRequest;
@@ -26,6 +27,8 @@ import com.blossom.commerce.model.Role;
 import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
+import com.blossom.commerce.repository.ProductRepository;
+import com.blossom.commerce.repository.UserRepository;
 import com.blossom.commerce.security.AuthenticatedUser;
 import java.time.Clock;
 import java.time.Instant;
@@ -55,6 +58,12 @@ class OrderServiceTest {
     @Mock
     private CartRepository cartRepository;
 
+    @Mock
+    private ProductRepository productRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
     private OrderService orderService;
 
     private User ana;
@@ -64,7 +73,8 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        orderService = new OrderService(orderRepository, cartRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+        orderService = new OrderService(orderRepository, cartRepository, productRepository, userRepository,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         ana = user(ANA.id(), ANA.email());
         cart = new Cart(ana);
         roses = product(1L, "Roses", 1_000L, 5);
@@ -95,6 +105,61 @@ class OrderServiceTest {
         assertThat(roses.getStock()).isEqualTo(3);
         assertThat(tulips.getStock()).isZero();
         assertThat(cart.isEmpty()).isTrue();
+    }
+
+    @Test
+    void checkoutWithItemsOrdersThoseProductsMergesRepeatsAndLeavesCartAlone() {
+        cart.addItem(roses, 1);
+        when(userRepository.findById(ANA.id())).thenReturn(Optional.of(ana));
+        when(productRepository.findAllById(any())).thenReturn(List.of(roses, tulips));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse response = orderService.checkout(ANA.id(), new CheckoutRequest("1 Main St", List.of(
+                new OrderItemRequest(2L, 1), new OrderItemRequest(1L, 2), new OrderItemRequest(2L, 1))));
+
+        assertThat(response.items()).extracting(i -> i.productName()).containsExactly("Tulips", "Roses");
+        assertThat(response.items()).extracting(i -> i.quantity()).containsExactly(2, 2);
+        assertThat(response.total()).isEqualTo(new Money(3_500L, "USD", 2));
+        assertThat(roses.getStock()).isEqualTo(3);
+        assertThat(tulips.getStock()).isEqualTo(1);
+        assertThat(cart.getTotalItems()).isEqualTo(1);
+        verify(cartRepository, never()).findWithItemsByOwnerId(any());
+    }
+
+    @Test
+    void checkoutWithUnknownProductFailsWithNotFound() {
+        when(userRepository.findById(ANA.id())).thenReturn(Optional.of(ana));
+        when(productRepository.findAllById(any())).thenReturn(List.of(roses));
+
+        assertThatThrownBy(() -> orderService.checkout(ANA.id(), new CheckoutRequest("1 Main St", List.of(
+                new OrderItemRequest(1L, 1), new OrderItemRequest(42L, 1)))))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Product with id 42 not found");
+        assertThat(roses.getStock()).isEqualTo(5);
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void checkoutWithItemsFailsWithoutTouchingStockWhenAnyLacksStock() {
+        when(userRepository.findById(ANA.id())).thenReturn(Optional.of(ana));
+        when(productRepository.findAllById(any())).thenReturn(List.of(roses, tulips));
+
+        assertThatThrownBy(() -> orderService.checkout(ANA.id(), new CheckoutRequest("1 Main St", List.of(
+                new OrderItemRequest(1L, 2), new OrderItemRequest(2L, 4)))))
+                .isInstanceOf(InsufficientStockException.class)
+                .hasMessageContaining("Tulips");
+        assertThat(roses.getStock()).isEqualTo(5);
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void checkoutWithItemsFailsWhenUserNoLongerExists() {
+        when(userRepository.findById(ANA.id())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> orderService.checkout(ANA.id(),
+                new CheckoutRequest("1 Main St", List.of(new OrderItemRequest(1L, 1)))))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(ex -> assertThat(((BusinessException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
 
     @Test

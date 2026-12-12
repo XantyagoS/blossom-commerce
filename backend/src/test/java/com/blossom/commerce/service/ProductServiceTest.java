@@ -11,6 +11,7 @@ import com.blossom.commerce.dto.Money;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
+import com.blossom.commerce.exception.BusinessException;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.CartItemRepository;
@@ -87,11 +88,26 @@ class ProductServiceTest {
         when(productRepository.findAll(any(Specification.class), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(product(1L, "A", 1), product(2L, "B", 2)), pageable, 5));
 
-        PageResponse<ProductResponse> page = productService.findAll("a", null, pageable);
+        PageResponse<ProductResponse> page = productService.findAll("a", null, null, null, pageable);
 
         assertThat(page.content()).extracting(ProductResponse::name).containsExactly("A", "B");
         assertThat(page.totalElements()).isEqualTo(5);
         assertThat(page.totalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void findAllRejectsMinPriceAboveMaxPrice() {
+        assertThatThrownBy(() -> productService.findAll(null, null, 500L, 100L, PageRequest.of(0, 10)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("minPrice must not be greater than maxPrice");
+        verify(productRepository, never()).findAll(any(Specification.class), any(PageRequest.class));
+    }
+
+    @Test
+    void findCategoriesDelegatesToRepository() {
+        when(productRepository.findCategories()).thenReturn(List.of("bouquets", "plants"));
+
+        assertThat(productService.findCategories()).containsExactly("bouquets", "plants");
     }
 
     @Test

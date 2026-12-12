@@ -3,13 +3,16 @@ package com.blossom.commerce.service;
 import com.blossom.commerce.dto.PageResponse;
 import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
+import com.blossom.commerce.exception.BusinessException;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.CartItemRepository;
 import com.blossom.commerce.repository.ProductRepository;
 import com.blossom.commerce.repository.ProductSpecifications;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -26,10 +29,23 @@ public class ProductService {
         this.cartItemRepository = cartItemRepository;
     }
 
-    public PageResponse<ProductResponse> findAll(String query, String category, Pageable pageable) {
+    /**
+     * Lists products matching every given filter; null or blank filters are ignored.
+     * {@code minPrice} and {@code maxPrice} are in minor units and inclusive.
+     */
+    public PageResponse<ProductResponse> findAll(String query, String category, Long minPrice, Long maxPrice,
+                                                 Pageable pageable) {
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "minPrice must not be greater than maxPrice");
+        }
         Specification<Product> spec = Specification.where(ProductSpecifications.nameContains(query))
-                .and(ProductSpecifications.categoryEquals(category));
+                .and(ProductSpecifications.categoryEquals(category))
+                .and(ProductSpecifications.priceBetween(minPrice, maxPrice));
         return PageResponse.from(productRepository.findAll(spec, pageable), this::toResponse);
+    }
+
+    public List<String> findCategories() {
+        return productRepository.findCategories();
     }
 
     public ProductResponse findById(Long id) {
