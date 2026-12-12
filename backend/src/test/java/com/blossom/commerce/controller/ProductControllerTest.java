@@ -3,6 +3,7 @@ package com.blossom.commerce.controller;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,9 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.blossom.commerce.IntegrationTest;
+import com.blossom.commerce.support.TestUsers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -27,11 +30,21 @@ class ProductControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private TestUsers testUsers;
+
+    private String admin;
+
+    @Autowired
     private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        admin = testUsers.adminBearer();
+    }
 
     @Test
     void createReturns201WithLocationAndMoney() throws Exception {
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson("Diver 300M", 129_900L, 10, "diving")))
                 .andExpect(status().isCreated())
@@ -46,8 +59,50 @@ class ProductControllerTest {
     }
 
     @Test
-    void createWithInvalidBodyReturns400WithFieldErrors() throws Exception {
+    void readingTheCatalogIsPublic() throws Exception {
+        long id = createProduct("Public Watch", 1_000L, 1, null);
+
+        mockMvc.perform(get("/api/products")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isOk());
+    }
+
+    @Test
+    void writingWithoutTokenReturns401() throws Exception {
         mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson("Diver", 1_000L, 1, null)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Authentication required"))
+                .andExpect(jsonPath("$.path").value("/api/products"));
+    }
+
+    @Test
+    void writingAsCustomerReturns403() throws Exception {
+        long id = createProduct("Admin Only", 1_000L, 1, null);
+        String customer = testUsers.customerBearer();
+
+        mockMvc.perform(post("/api/products").header(AUTHORIZATION, customer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson("Diver", 1_000L, 1, null)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
+        mockMvc.perform(delete("/api/products/{id}", id).header(AUTHORIZATION, customer))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void writingWithInvalidTokenReturns401() throws Exception {
+        mockMvc.perform(delete("/api/products/{id}", 1).header(AUTHORIZATION, "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid or expired access token"));
+    }
+
+    @Test
+    void createWithInvalidBodyReturns400WithFieldErrors() throws Exception {
+        mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"\",\"price\":0,\"stock\":-1}"))
                 .andExpect(status().isBadRequest())
@@ -60,7 +115,7 @@ class ProductControllerTest {
 
     @Test
     void createWithDecimalPriceReturns400() throws Exception {
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Diver\",\"price\":1299.99,\"stock\":1}"))
                 .andExpect(status().isBadRequest())
@@ -70,7 +125,7 @@ class ProductControllerTest {
 
     @Test
     void createWithMalformedJsonReturns400() throws Exception {
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not json"))
                 .andExpect(status().isBadRequest())
@@ -138,7 +193,7 @@ class ProductControllerTest {
     void updateReplacesProduct() throws Exception {
         long id = createProduct("Dress Watch", 64_900L, 30, "dress");
 
-        mockMvc.perform(put("/api/products/{id}", id)
+        mockMvc.perform(put("/api/products/{id}", id).header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson("Dress Watch Rose Gold", 74_900L, 12, "dress")))
                 .andExpect(status().isOk())
@@ -149,7 +204,7 @@ class ProductControllerTest {
 
     @Test
     void updateMissingReturns404() throws Exception {
-        mockMvc.perform(put("/api/products/{id}", 999_999)
+        mockMvc.perform(put("/api/products/{id}", 999_999).header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson("X", 100L, 1, null)))
                 .andExpect(status().isNotFound());
@@ -159,17 +214,17 @@ class ProductControllerTest {
     void deleteRemovesProduct() throws Exception {
         long id = createProduct("Digital Sport", 19_900L, 50, "sport");
 
-        mockMvc.perform(delete("/api/products/{id}", id)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/products/{id}", id).header(AUTHORIZATION, admin)).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
     }
 
     @Test
     void deleteMissingReturns404() throws Exception {
-        mockMvc.perform(delete("/api/products/{id}", 999_999)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/products/{id}", 999_999).header(AUTHORIZATION, admin)).andExpect(status().isNotFound());
     }
 
     private long createProduct(String name, long price, int stock, String category) throws Exception {
-        String body = mockMvc.perform(post("/api/products")
+        String body = mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(productJson(name, price, stock, category)))
                 .andExpect(status().isCreated())

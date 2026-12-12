@@ -7,6 +7,7 @@ import com.blossom.commerce.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -28,7 +29,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/products")
-@Tag(name = "Products", description = "Watch catalog")
+@Tag(name = "Products", description = "Watch catalog. Reading is public; changes require the ADMIN role.")
 public class ProductController {
 
     private final ProductService productService;
@@ -63,6 +64,9 @@ public class ProductController {
     }
 
     @PostMapping
+    @SecurityRequirement(name = OpenApiSecurity.BEARER)
+    @ApiErrorResponses.Unauthorized
+    @ApiErrorResponses.Forbidden
     @Operation(summary = "Create a product", description = "`price` is an integer in minor units (e.g. cents).")
     @ApiResponse(responseCode = "201", description = "Created; the Location header points to the new product")
     @ApiErrorResponses.BadRequest
@@ -74,6 +78,9 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = OpenApiSecurity.BEARER)
+    @ApiErrorResponses.Unauthorized
+    @ApiErrorResponses.Forbidden
     @Operation(summary = "Replace a product", description = "Full replacement: every field is overwritten.")
     @ApiResponse(responseCode = "200", description = "The updated product")
     @ApiErrorResponses.BadRequest
@@ -84,6 +91,9 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = OpenApiSecurity.BEARER)
+    @ApiErrorResponses.Unauthorized
+    @ApiErrorResponses.Forbidden
     @Operation(summary = "Delete a product",
             description = "Also removes it from every cart. Existing orders keep their snapshot of the product.")
     @ApiResponse(responseCode = "204", description = "Deleted")

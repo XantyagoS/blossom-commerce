@@ -26,6 +26,20 @@ final class ApiErrorResponses {
 
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "401", description = "Missing, invalid or expired access token",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @interface Unauthorized {
+    }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "403", description = "Authenticated but not allowed (e.g. not an ADMIN)",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @interface Forbidden {
+    }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
     @ApiResponse(responseCode = "404", description = "Resource not found",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @interface NotFound {

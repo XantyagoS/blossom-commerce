@@ -2,6 +2,7 @@ package com.blossom.commerce.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.blossom.commerce.IntegrationTest;
+import com.blossom.commerce.support.TestUsers;
 import com.blossom.commerce.model.Product;
 import com.blossom.commerce.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,6 +30,11 @@ class CartControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private TestUsers testUsers;
+
+    private String admin;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
@@ -38,6 +45,7 @@ class CartControllerTest {
 
     @BeforeEach
     void setUp() {
+        admin = testUsers.adminBearer();
         diverId = saveProduct("Diver", 1_000L, 5);
         chronoId = saveProduct("Chronograph", 750L, 10);
     }
@@ -149,7 +157,7 @@ class CartControllerTest {
         mockMvc.perform(addItem(cartId, diverId, 1)).andExpect(status().isOk());
         mockMvc.perform(addItem(cartId, chronoId, 1)).andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/products/{id}", diverId)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/products/{id}", diverId).header(AUTHORIZATION, admin)).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/carts/{cartId}", cartId))
                 .andExpect(jsonPath("$.items", hasSize(1)))
