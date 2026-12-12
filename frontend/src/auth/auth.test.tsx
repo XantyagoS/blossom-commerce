@@ -37,21 +37,26 @@ function storeSession(user = customer, expiresAt = future(), accessToken = 'tok'
 }
 
 describe('flujo de autenticación', () => {
-  it('inicia sesión y guarda el token', async () => {
-    routeFetch({
+  it('inicia sesión, guarda el token y vuelve a la página protegida', async () => {
+    const fetchMock = routeFetch({
       'POST /api/auth/login': () =>
         jsonResponse(200, { accessToken: 'jwt-1', tokenType: 'Bearer', expiresAt: future(), user: customer }),
-      'GET /api/products': () => jsonResponse(200, emptyPage),
       'GET /api/cart': () => jsonResponse(200, emptyCart),
+      'GET /api/orders': () => jsonResponse(200, emptyPage),
     });
-    renderApp('/login');
+    renderApp('/orders');
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com');
     await userEvent.type(screen.getByLabelText('Password'), 'secret123');
     await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Order history' })).toBeInTheDocument();
     expect(screen.getByText('ana@example.com')).toBeInTheDocument();
     expect(loadSession()?.accessToken).toBe('jwt-1');
+
+    const ordersCall = fetchMock.mock.calls.find(([url]) => String(url).startsWith('/api/orders'));
+    expect((ordersCall?.[1]?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-1');
   });
 
   it('muestra el ApiError del backend si las credenciales son incorrectas', async () => {
@@ -96,12 +101,26 @@ describe('flujo de autenticación', () => {
       'GET /api/cart': () => jsonResponse(200, emptyCart),
     });
     renderApp('/');
-    expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Orders' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
-    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('al cerrar sesión desde una página protegida vuelve al catálogo, no al login', async () => {
+    storeSession();
+    routeFetch({
+      'GET /api/products': () => jsonResponse(200, emptyPage),
+      'GET /api/cart': () => jsonResponse(200, emptyCart),
+      'GET /api/orders': () => jsonResponse(200, emptyPage),
+    });
+    renderApp('/orders');
+    expect(await screen.findByRole('heading', { name: 'Order history' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(await screen.findByRole('heading', { name: 'Products' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
   });
 
   it('redirige al login cuando el backend responde 401 (token caducado)', async () => {

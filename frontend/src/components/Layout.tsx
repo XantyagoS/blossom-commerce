@@ -27,6 +27,7 @@ export default function Layout() {
           </NavLink>
           {isAuthenticated ? (
             <>
+              <NavLink to="/orders">Orders</NavLink>
               <NavLink to="/cart">Cart ({cart?.totalItems ?? 0})</NavLink>
               <span className="user-email">
                 {user?.email}

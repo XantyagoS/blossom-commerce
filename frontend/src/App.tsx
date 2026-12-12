@@ -6,6 +6,7 @@ import Layout, { Page } from './components/Layout';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { CartPage, CheckoutPage } from './pages/CartPages';
 import { CatalogPage, ProductDetailPage } from './pages/CatalogPages';
+import { OrderDetailPage, OrdersPage } from './pages/OrderPages';
 
 function NotFound() {
   return (
@@ -30,6 +31,8 @@ export default function App() {
             <Route path="register" element={<RegisterPage />} />
             <Route path="cart" element={<RequireAuth><CartPage /></RequireAuth>} />
             <Route path="checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
+            <Route path="orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
+            <Route path="orders/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
