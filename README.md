@@ -16,7 +16,7 @@ blossom-commerce/
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env        # set POSTGRES_PASSWORD (and POSTGRES_PORT if 5432 is taken)
+cp .env.example .env        # set POSTGRES_PASSWORD, JWT_SECRET and ADMIN_PASSWORD (and POSTGRES_PORT if 5432 is taken)
 docker compose up --build
 ```
 
