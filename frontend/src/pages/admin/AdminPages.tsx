@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ApiRequestError } from '../../api/client';
 import { productsApi } from '../../api/services';
 import type { ProductRequest, ProductResponse } from '../../api/types';
 import { Page } from '../../components/Layout';
+import { FieldError, fieldProps, useFieldErrors } from '../../components/FormField';
 import { Empty, ErrorMessage, Loading, Pagination } from '../../components/Status';
 import { formatMoney, minorToInput, parseAmountToMinor } from '../../lib/format';
+import { validateProduct, type ProductFormValues } from '../../lib/validation';
 import { useAsync } from '../../lib/useAsync';
 
 export function AdminProductsPage() {
@@ -111,14 +112,7 @@ export function AdminProductsPage() {
   );
 }
 
-interface FormState {
-  name: string;
-  description: string;
-  price: string;
-  stock: string;
-  category: string;
-  imageUrl: string;
-}
+type FormState = ProductFormValues;
 
 const EMPTY_FORM: FormState = { name: '', description: '', price: '', stock: '0', category: '', imageUrl: '' };
 
@@ -138,37 +132,22 @@ function ProductForm({ initial, productId }: { initial: FormState; productId?: n
   const [form, setForm] = useState(initial);
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { errors, check } = useFieldErrors(() => validateProduct(form));
 
   const set = (key: keyof FormState) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  async function onSubmit(e: FormEvent) {
+  /** Atributos de un campo validado: valor, onChange, name y aria-*. */
+  const bind = (key: keyof FormState) => ({ value: form[key], onChange: set(key), ...fieldProps(key, errors[key]) });
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const price = parseAmountToMinor(form.price);
-    const stock = Number(form.stock);
-    const localErrors = [];
-    if (price === null) localErrors.push({ field: 'price', message: 'Enter a valid price, e.g. 64.90' });
-    if (form.stock.trim() === '' || !Number.isInteger(stock) || stock < 0) {
-      localErrors.push({ field: 'stock', message: 'Must be a whole number, 0 or more' });
-    }
-    if (localErrors.length) {
-      setError(
-        new ApiRequestError({
-          timestamp: new Date().toISOString(),
-          status: 0,
-          error: 'Validation',
-          message: 'Please check the form fields.',
-          path: '',
-          errors: localErrors,
-        }),
-      );
-      return;
-    }
+    if (!check(e.currentTarget)) return;
     const body: ProductRequest = {
       name: form.name.trim(),
       description: form.description.trim() || undefined,
-      price: price!,
-      stock,
+      price: parseAmountToMinor(form.price)!,
+      stock: Number(form.stock),
       category: form.category.trim() || undefined,
       imageUrl: form.imageUrl.trim() || undefined,
     };
@@ -188,29 +167,35 @@ function ProductForm({ initial, productId }: { initial: FormState; productId?: n
     <form className="form admin-form" onSubmit={onSubmit} noValidate>
       <label className="field">
         Name
-        <input required maxLength={120} value={form.name} onChange={set('name')} />
+        <input required maxLength={120} {...bind('name')} />
+        <FieldError name="name" error={errors.name} />
       </label>
       <label className="field">
         Description
-        <textarea maxLength={1000} rows={3} value={form.description} onChange={set('description')} />
+        <textarea maxLength={1000} rows={3} {...bind('description')} />
+        <FieldError name="description" error={errors.description} />
       </label>
       <div className="form-row">
         <label className="field">
           Price (USD)
-          <input inputMode="decimal" required value={form.price} onChange={set('price')} placeholder="64.90" />
+          <input inputMode="decimal" required placeholder="64.90" {...bind('price')} />
+          <FieldError name="price" error={errors.price} />
         </label>
         <label className="field">
           Stock
-          <input type="number" min={0} step={1} required value={form.stock} onChange={set('stock')} />
+          <input type="number" min={0} step={1} required {...bind('stock')} />
+          <FieldError name="stock" error={errors.stock} />
         </label>
       </div>
       <label className="field">
         Category
-        <input maxLength={60} value={form.category} onChange={set('category')} placeholder="bouquets" />
+        <input maxLength={60} placeholder="bouquets" {...bind('category')} />
+        <FieldError name="category" error={errors.category} />
       </label>
       <label className="field">
         Image URL
-        <input type="url" maxLength={500} value={form.imageUrl} onChange={set('imageUrl')} placeholder="https://…" />
+        <input type="url" maxLength={500} placeholder="https://…" {...bind('imageUrl')} />
+        <FieldError name="imageUrl" error={errors.imageUrl} />
       </label>
       <ErrorMessage error={error} />
       <div className="form-row">

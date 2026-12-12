@@ -24,6 +24,7 @@ export const productsApi = {
   list: (query: ProductQuery = {}, signal?: AbortSignal) =>
     request<PageResponse<ProductResponse>>('/api/products', { query: { ...query }, signal }),
   get: (id: number, signal?: AbortSignal) => request<ProductResponse>(`/api/products/${id}`, { signal }),
+  categories: (signal?: AbortSignal) => request<string[]>('/api/products/categories', { signal }),
   create: (body: ProductRequest) => request<ProductResponse>('/api/products', { method: 'POST', body }),
   update: (id: number, body: ProductRequest) =>
     request<ProductResponse>(`/api/products/${id}`, { method: 'PUT', body }),

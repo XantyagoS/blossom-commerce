@@ -2,7 +2,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import Logo from '../components/Logo';
+import { FieldError, fieldProps, useFieldErrors } from '../components/FormField';
 import { ErrorMessage, Notice } from '../components/Status';
+import { validateLogin, validateRegister } from '../lib/validation';
 
 function useRedirectTarget(): string {
   const location = useLocation();
@@ -41,15 +43,17 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { errors, check } = useFieldErrors(() => validateLogin({ email, password }));
 
   if (isAuthenticated && !submitting) return <Navigate to={target} replace />;
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!check(e.currentTarget)) return;
     setSubmitting(true);
     setError(null);
     try {
-      await login({ email, password });
+      await login({ email: email.trim(), password });
       navigate(target, { replace: true });
     } catch (err) {
       setError(err);
@@ -70,7 +74,9 @@ export function LoginPage() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            {...fieldProps('email', errors.email)}
           />
+          <FieldError name="email" error={errors.email} />
         </label>
         <label className="field">
           Password
@@ -81,7 +87,9 @@ export function LoginPage() {
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            {...fieldProps('password', errors.password)}
           />
+          <FieldError name="password" error={errors.password} />
         </label>
         <ErrorMessage error={error} />
         <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -107,15 +115,17 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { errors, check } = useFieldErrors(() => validateRegister({ name, email, password }));
 
   if (isAuthenticated && !submitting) return <Navigate to={target} replace />;
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!check(e.currentTarget)) return;
     setSubmitting(true);
     setError(null);
     try {
-      await register({ name, email, password });
+      await register({ name: name.trim(), email: email.trim(), password });
       navigate(target, { replace: true });
     } catch (err) {
       setError(err);
@@ -135,7 +145,9 @@ export function RegisterPage() {
             placeholder="Jane Doe"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            {...fieldProps('name', errors.name)}
           />
+          <FieldError name="name" error={errors.name} />
         </label>
         <label className="field">
           Email
@@ -147,7 +159,9 @@ export function RegisterPage() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            {...fieldProps('email', errors.email)}
           />
+          <FieldError name="email" error={errors.email} />
         </label>
         <label className="field">
           Password
@@ -160,7 +174,9 @@ export function RegisterPage() {
             placeholder="Min. 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            {...fieldProps('password', errors.password)}
           />
+          <FieldError name="password" error={errors.password} />
         </label>
         <ErrorMessage error={error} />
         <button type="submit" className="btn btn-primary" disabled={submitting}>

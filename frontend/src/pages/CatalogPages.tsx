@@ -3,14 +3,15 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { productsApi } from '../api/services';
 import AddToCart from '../components/AddToCart';
 import { Page } from '../components/Layout';
+import { FieldError, fieldProps } from '../components/FormField';
 import { Empty, ErrorMessage, Loading, Pagination, ProductImage } from '../components/Status';
-import { formatMoney } from '../lib/format';
+import { formatMoney, parseAmountToMinor } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
+import { hasErrors, validatePriceRange } from '../lib/validation';
 
 const PAGE_SIZE = 12;
 const SEARCH_DEBOUNCE_MS = 300;
 
-// El diseño filtra también por precio mínimo y máximo, pero el API no lo admite: se ofrece el orden en su lugar.
 export const SORT_OPTIONS = [
   { value: 'id,ASC', label: 'Featured' },
   { value: 'name,ASC', label: 'Name (A–Z)' },
@@ -19,38 +20,48 @@ export const SORT_OPTIONS = [
   { value: 'createdAt,DESC', label: 'Newest' },
 ];
 
-/** El API no expone categorías: se obtienen de una página amplia del catálogo. */
 function useCategories(): string[] {
   const [categories, setCategories] = useState<string[]>([]);
   useEffect(() => {
     const controller = new AbortController();
     productsApi
-      .list({ size: 100 }, controller.signal)
-      .then((page) => {
-        const set = new Set(page.content.map((p) => p.category).filter((c): c is string => Boolean(c)));
-        setCategories([...set].sort());
-      })
+      .categories(controller.signal)
+      .then(setCategories)
       .catch(() => setCategories([]));
     return () => controller.abort();
   }, []);
   return categories;
 }
 
+/** Importe de la URL (en la moneda, p. ej. "20") a centavos para el API; vacío o inválido = sin filtro. */
+function toMinor(value: string): number | undefined {
+  return value ? (parseAmountToMinor(value) ?? undefined) : undefined;
+}
+
 export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
+  const minPrice = params.get('minPrice') ?? '';
+  const maxPrice = params.get('maxPrice') ?? '';
   const sort = params.get('sort') ?? SORT_OPTIONS[0].value;
   const page = Math.max(0, Number(params.get('page')) || 0);
   const [search, setSearch] = useState(q);
+  const [priceInput, setPriceInput] = useState({ min: minPrice, max: maxPrice });
+  const priceErrors = validatePriceRange(priceInput);
   const categories = useCategories();
 
-  // Si la URL cambia desde fuera (atrás, Clear), el campo se alinea con ella.
+  // Si la URL cambia desde fuera (atrás, Clear), los campos se alinean con ella.
   useEffect(() => setSearch(q), [q]);
+  useEffect(() => setPriceInput({ min: minPrice, max: maxPrice }), [minPrice, maxPrice]);
 
   const { data, error, loading, reload } = useAsync(
-    (signal) => productsApi.list({ q, category, sort, page, size: PAGE_SIZE }, signal),
-    [q, category, sort, page],
+    (signal) =>
+      productsApi.list(
+        { q, category, minPrice: toMinor(minPrice), maxPrice: toMinor(maxPrice), sort, page, size: PAGE_SIZE },
+        signal,
+      ),
+    [q, category, minPrice, maxPrice, sort, page],
   );
 
   function update(next: Record<string, string>) {
@@ -77,12 +88,23 @@ export function CatalogPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
+  // El rango de precio también se aplica al escribir, solo cuando es válido.
+  useEffect(() => {
+    const min = priceInput.min.trim();
+    const max = priceInput.max.trim();
+    if ((min === minPrice && max === maxPrice) || hasErrors(validatePriceRange(priceInput))) return;
+    const timer = window.setTimeout(() => update({ minPrice: min, maxPrice: max }), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceInput]);
+
   function clearFilters() {
     setSearch('');
+    setPriceInput({ min: '', max: '' });
     setParams({});
   }
 
-  const hasFilters = Boolean(q || category || params.get('sort'));
+  const hasFilters = Boolean(q || category || minPrice || maxPrice || params.get('sort'));
 
   return (
     <Page>
@@ -104,6 +126,28 @@ export function CatalogPage() {
           </select>
         </label>
         <label className="field">
+          Min price
+          <input
+            inputMode="decimal"
+            placeholder="0.00"
+            value={priceInput.min}
+            onChange={(e) => setPriceInput((p) => ({ ...p, min: e.target.value }))}
+            {...fieldProps('min', priceErrors.min)}
+          />
+          <FieldError name="min" error={priceErrors.min} />
+        </label>
+        <label className="field">
+          Max price
+          <input
+            inputMode="decimal"
+            placeholder="Any"
+            value={priceInput.max}
+            onChange={(e) => setPriceInput((p) => ({ ...p, max: e.target.value }))}
+            {...fieldProps('max', priceErrors.max)}
+          />
+          <FieldError name="max" error={priceErrors.max} />
+        </label>
+        <label className="field">
           Sort by
           <select value={sort} onChange={(e) => update({ sort: e.target.value === SORT_OPTIONS[0].value ? '' : e.target.value })}>
             {SORT_OPTIONS.map((o) => (
@@ -113,7 +157,12 @@ export function CatalogPage() {
             ))}
           </select>
         </label>
-        <button type="button" className="btn btn-secondary" onClick={clearFilters} disabled={!hasFilters && !search}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={clearFilters}
+          disabled={!hasFilters && !search && !priceInput.min && !priceInput.max}
+        >
           Clear
         </button>
       </form>

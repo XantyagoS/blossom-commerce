@@ -4,8 +4,10 @@ import { ordersApi } from '../api/services';
 import type { CartItemResponse } from '../api/types';
 import { useCart } from '../cart/CartContext';
 import { Page } from '../components/Layout';
+import { FieldError, fieldProps, useFieldErrors } from '../components/FormField';
 import { Empty, ErrorMessage, Loading, ProductImage, Stepper } from '../components/Status';
 import { formatMoney } from '../lib/format';
+import { validateCheckout } from '../lib/validation';
 
 function CartRow({ item, onError }: { item: CartItemResponse; onError: (e: unknown) => void }) {
   const { updateItem, removeItem } = useCart();
@@ -122,8 +124,11 @@ export function CheckoutPage() {
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  const { errors, check } = useFieldErrors(() => validateCheckout({ shippingAddress: address }));
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!check(e.currentTarget)) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -188,7 +193,9 @@ export function CheckoutPage() {
                 onChange={(e) => setAddress(e.target.value)}
                 autoComplete="street-address"
                 placeholder="Street, number, city"
+                {...fieldProps('shippingAddress', errors.shippingAddress)}
               />
+              <FieldError name="shippingAddress" error={errors.shippingAddress} />
             </label>
             <ErrorMessage error={error} />
             <button type="submit" className="btn btn-primary" disabled={submitting}>

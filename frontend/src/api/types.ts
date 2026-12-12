@@ -85,6 +85,10 @@ export interface ProductRequest {
 export interface ProductQuery {
   q?: string;
   category?: string;
+  /** Precio mínimo en centavos, inclusive. */
+  minPrice?: number;
+  /** Precio máximo en centavos, inclusive. */
+  maxPrice?: number;
   page?: number;
   size?: number;
   sort?: string;
@@ -110,7 +114,8 @@ export interface CartResponse {
 }
 
 export interface OrderItemResponse {
-  productId: number;
+  /** null si el producto se eliminó después del pedido (el resto es una copia del momento de la compra). */
+  productId: number | null;
   productName: string;
   unitPrice: Money;
   quantity: number;
@@ -137,8 +142,15 @@ export interface OrderResponse {
   createdAt: string;
 }
 
+export interface OrderItemRequest {
+  productId: number;
+  quantity: number;
+}
+
+/** Sin items el pedido se crea desde el carrito; con items, con esos productos (el carrito no cambia). */
 export interface CheckoutRequest {
   shippingAddress: string;
+  items?: OrderItemRequest[];
 }
 
 /** amount en centavos; debe coincidir con el total del pedido. */

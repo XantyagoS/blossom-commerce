@@ -88,6 +88,12 @@ describe('servicios', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/products?q=rose&category=bouquets&sort=price%2CDESC&page=1&size=8');
   });
 
+  it('productsApi.categories pide la lista de categorías', async () => {
+    const fetchMock = mockFetch(jsonResponse(200, ['bouquets']));
+    await expect(productsApi.categories()).resolves.toEqual(['bouquets']);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/products/categories');
+  });
+
   it('productsApi.update hace PUT con el precio en centavos', async () => {
     const fetchMock = mockFetch(jsonResponse(200, { id: 5 }));
     await productsApi.update(5, { name: 'Tulips', price: 2990, stock: 4 });

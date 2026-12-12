@@ -14,8 +14,9 @@ function StatusPill({ status }: { status: OrderStatus }) {
 function OrderLines({ order }: { order: OrderResponse }) {
   return (
     <div className="panel-body">
-      {order.items.map((l) => (
-        <div key={l.productId} className="line">
+      {order.items.map((l, index) => (
+        // productId es null si el producto se eliminó: la posición identifica la línea.
+        <div key={index} className="line">
           <span>
             {l.quantity} × {l.productName}
           </span>
