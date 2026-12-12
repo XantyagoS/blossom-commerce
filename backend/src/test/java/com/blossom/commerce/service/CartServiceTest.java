@@ -49,7 +49,7 @@ class CartServiceTest {
 
     private User owner;
     private Cart cart;
-    private Product diver;
+    private Product roses;
 
     @BeforeEach
     void setUp() {
@@ -57,7 +57,7 @@ class CartServiceTest {
         owner = user(USER_ID, "ana@example.com");
         cart = new Cart(owner);
         cart.setId(UUID.randomUUID());
-        diver = product(1L, "Diver", 1_000L, 5);
+        roses = product(1L, "Roses", 1_000L, 5);
     }
 
     @Test
@@ -97,7 +97,7 @@ class CartServiceTest {
     @Test
     void addItemCreatesLineAndComputesTotals() {
         givenCart();
-        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
 
         CartResponse response = cartService.addItem(USER_ID, new AddCartItemRequest(1L, 2));
 
@@ -112,9 +112,9 @@ class CartServiceTest {
 
     @Test
     void addExistingItemAccumulatesQuantity() {
-        cart.addItem(diver, 2);
+        cart.addItem(roses, 2);
         givenCart();
-        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
 
         CartResponse response = cartService.addItem(USER_ID, new AddCartItemRequest(1L, 3));
 
@@ -124,9 +124,9 @@ class CartServiceTest {
 
     @Test
     void addItemFailsWhenAccumulatedQuantityExceedsStock() {
-        cart.addItem(diver, 4);
+        cart.addItem(roses, 4);
         when(cartRepository.findWithItemsByOwnerId(USER_ID)).thenReturn(Optional.of(cart));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(diver));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(roses));
 
         assertThatThrownBy(() -> cartService.addItem(USER_ID, new AddCartItemRequest(1L, 2)))
                 .isInstanceOf(InsufficientStockException.class)
@@ -147,7 +147,7 @@ class CartServiceTest {
 
     @Test
     void updateItemSetsQuantity() {
-        cart.addItem(diver, 1);
+        cart.addItem(roses, 1);
         givenCart();
 
         CartResponse response = cartService.updateItem(USER_ID, 1L, new UpdateCartItemRequest(4));
@@ -158,7 +158,7 @@ class CartServiceTest {
 
     @Test
     void updateItemFailsWhenStockInsufficient() {
-        cart.addItem(diver, 1);
+        cart.addItem(roses, 1);
         when(cartRepository.findWithItemsByOwnerId(USER_ID)).thenReturn(Optional.of(cart));
 
         assertThatThrownBy(() -> cartService.updateItem(USER_ID, 1L, new UpdateCartItemRequest(6)))
@@ -176,8 +176,8 @@ class CartServiceTest {
 
     @Test
     void removeItemDeletesLine() {
-        cart.addItem(diver, 1);
-        cart.addItem(product(2L, "Chronograph", 500L, 10), 2);
+        cart.addItem(roses, 1);
+        cart.addItem(product(2L, "Tulips", 500L, 10), 2);
         givenCart();
 
         CartResponse response = cartService.removeItem(USER_ID, 1L);
@@ -188,7 +188,7 @@ class CartServiceTest {
 
     @Test
     void clearEmptiesCart() {
-        cart.addItem(diver, 1);
+        cart.addItem(roses, 1);
         givenCart();
 
         CartResponse response = cartService.clear(USER_ID);

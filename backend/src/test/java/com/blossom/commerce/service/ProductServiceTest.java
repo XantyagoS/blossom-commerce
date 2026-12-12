@@ -45,7 +45,7 @@ class ProductServiceTest {
 
     @Test
     void createTrimsFieldsAndSaves() {
-        ProductRequest request = new ProductRequest("  Diver 300M  ", "  ", 129_900L, 5, " diving ", null);
+        ProductRequest request = new ProductRequest("  Red Rose Bouquet  ", "  ", 129_900L, 5, " bouquets ", null);
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> withId(inv.getArgument(0), 1L));
 
         ProductResponse response = productService.create(request);
@@ -53,9 +53,9 @@ class ProductServiceTest {
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
         Product saved = captor.getValue();
-        assertThat(saved.getName()).isEqualTo("Diver 300M");
+        assertThat(saved.getName()).isEqualTo("Red Rose Bouquet");
         assertThat(saved.getDescription()).isNull();
-        assertThat(saved.getCategory()).isEqualTo("diving");
+        assertThat(saved.getCategory()).isEqualTo("bouquets");
         assertThat(saved.getPrice()).isEqualTo(129_900L);
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.price()).isEqualTo(new Money(129_900L, "USD", 2));
@@ -63,11 +63,11 @@ class ProductServiceTest {
 
     @Test
     void findByIdReturnsProduct() {
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Field Watch", 3)));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Mini Succulent", 3)));
 
         ProductResponse response = productService.findById(7L);
 
-        assertThat(response.name()).isEqualTo("Field Watch");
+        assertThat(response.name()).isEqualTo("Mini Succulent");
         assertThat(response.stock()).isEqualTo(3);
     }
 
@@ -101,7 +101,7 @@ class ProductServiceTest {
         when(productRepository.saveAndFlush(existing)).thenReturn(existing);
 
         ProductResponse response = productService.update(3L,
-                new ProductRequest("New", "desc", 20_000L, 8, "dress", "http://img"));
+                new ProductRequest("New", "desc", 20_000L, 8, "seasonal", "http://img"));
 
         assertThat(response.name()).isEqualTo("New");
         assertThat(response.price().amount()).isEqualTo(20_000L);

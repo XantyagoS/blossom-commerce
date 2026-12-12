@@ -4,7 +4,7 @@ package com.blossom.commerce.model;
  * Currency of the store, fixed in code.
  *
  * <p>Every amount (prices, line totals, order totals, payments) is a {@code long} number of
- * minor units: with {@link #DECIMALS} = 2, the value {@code 129900} means USD 1,299.00.
+ * minor units: with {@link #DECIMALS} = 2, the value {@code 6490} means USD 64.90.
  * Clients convert for display with {@code amount / 10^DECIMALS}.
  */
 public final class StoreCurrency {

@@ -45,8 +45,8 @@ class OrderControllerTest {
     private String ana;
     private String luis;
     private String admin;
-    private Long diverId;
-    private Long chronoId;
+    private Long rosesId;
+    private Long tulipsId;
 
     @BeforeEach
     void setUp() {
@@ -54,8 +54,8 @@ class OrderControllerTest {
         ana = testUsers.bearer(anaUser);
         luis = testUsers.bearer(testUsers.create("luis@example.com", Role.CUSTOMER));
         admin = testUsers.adminBearer();
-        diverId = saveProduct("Diver", 1_000L, 5);
-        chronoId = saveProduct("Chronograph", 750L, 10);
+        rosesId = saveProduct("Roses", 1_000L, 5);
+        tulipsId = saveProduct("Tulips", 750L, 10);
     }
 
     @Test
@@ -68,7 +68,7 @@ class OrderControllerTest {
 
     @Test
     void checkoutCreatesOrderForCurrentUserUpdatesStockAndEmptiesCart() throws Exception {
-        fillCart(ana, Map.of(diverId, 2, chronoId, 4));
+        fillCart(ana, Map.of(rosesId, 2, tulipsId, 4));
 
         checkout(ana)
                 .andExpect(status().isCreated())
@@ -82,26 +82,26 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.total.currency").value("USD"))
                 .andExpect(jsonPath("$.total.decimals").value(2));
 
-        mockMvc.perform(get("/api/products/{id}", diverId)).andExpect(jsonPath("$.stock").value(3));
-        mockMvc.perform(get("/api/products/{id}", chronoId)).andExpect(jsonPath("$.stock").value(6));
+        mockMvc.perform(get("/api/products/{id}", rosesId)).andExpect(jsonPath("$.stock").value(3));
+        mockMvc.perform(get("/api/products/{id}", tulipsId)).andExpect(jsonPath("$.stock").value(6));
         mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana)).andExpect(jsonPath("$.items", hasSize(0)));
     }
 
     @Test
     void orderKeepsPriceSnapshotAfterProductChangesOrIsDeleted() throws Exception {
-        fillCart(ana, Map.of(diverId, 1));
+        fillCart(ana, Map.of(rosesId, 1));
         long orderId = placeOrder(ana);
 
-        Product diver = productRepository.findById(diverId).orElseThrow();
-        diver.setPrice(9_900L);
-        productRepository.saveAndFlush(diver);
-        mockMvc.perform(delete("/api/products/{id}", diverId).header(AUTHORIZATION, admin))
+        Product roses = productRepository.findById(rosesId).orElseThrow();
+        roses.setPrice(9_900L);
+        productRepository.saveAndFlush(roses);
+        mockMvc.perform(delete("/api/products/{id}", rosesId).header(AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].productId").value(diverId))
-                .andExpect(jsonPath("$.items[0].productName").value("Diver"))
+                .andExpect(jsonPath("$.items[0].productId").value(rosesId))
+                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
                 .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000))
                 .andExpect(jsonPath("$.total.amount").value(1_000));
     }
@@ -115,14 +115,14 @@ class OrderControllerTest {
 
     @Test
     void checkoutWhenStockDroppedReturns409AndKeepsCart() throws Exception {
-        fillCart(ana, Map.of(diverId, 3));
-        Product diver = productRepository.findById(diverId).orElseThrow();
-        diver.setStock(2);
-        productRepository.saveAndFlush(diver);
+        fillCart(ana, Map.of(rosesId, 3));
+        Product roses = productRepository.findById(rosesId).orElseThrow();
+        roses.setStock(2);
+        productRepository.saveAndFlush(roses);
 
         checkout(ana)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Diver': requested 3, available 2"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 3, available 2"));
 
         mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana)).andExpect(jsonPath("$.items", hasSize(1)));
     }
@@ -138,11 +138,11 @@ class OrderControllerTest {
 
     @Test
     void customersOnlySeeTheirOwnOrdersAndAdminSeesAll() throws Exception {
-        fillCart(ana, Map.of(diverId, 1));
+        fillCart(ana, Map.of(rosesId, 1));
         long anaFirst = placeOrder(ana);
-        fillCart(luis, Map.of(chronoId, 1));
+        fillCart(luis, Map.of(tulipsId, 1));
         long luisOrder = placeOrder(luis);
-        fillCart(ana, Map.of(chronoId, 2));
+        fillCart(ana, Map.of(tulipsId, 2));
         long anaSecond = placeOrder(ana);
 
         mockMvc.perform(get("/api/orders").header(AUTHORIZATION, ana).param("email", "luis@example.com"))
@@ -165,7 +165,7 @@ class OrderControllerTest {
 
     @Test
     void payMovesOrderToPaidAndRejectsSecondPayment() throws Exception {
-        fillCart(ana, Map.of(diverId, 2));
+        fillCart(ana, Map.of(rosesId, 2));
         long orderId = placeOrder(ana);
 
         mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
@@ -186,7 +186,7 @@ class OrderControllerTest {
 
     @Test
     void onlyTheOwnerCanPay() throws Exception {
-        fillCart(ana, Map.of(diverId, 1));
+        fillCart(ana, Map.of(rosesId, 1));
         long orderId = placeOrder(ana);
 
         pay(luis, orderId, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
@@ -198,7 +198,7 @@ class OrderControllerTest {
 
     @Test
     void payWithWrongAmountReturns422() throws Exception {
-        fillCart(ana, Map.of(diverId, 1));
+        fillCart(ana, Map.of(rosesId, 1));
         long orderId = placeOrder(ana);
 
         pay(ana, orderId, "DEBIT_CARD", 999)
@@ -208,7 +208,7 @@ class OrderControllerTest {
 
     @Test
     void payWithInvalidMethodReturns400() throws Exception {
-        fillCart(ana, Map.of(diverId, 1));
+        fillCart(ana, Map.of(rosesId, 1));
         long orderId = placeOrder(ana);
 
         pay(ana, orderId, "BITCOIN", 1_000)

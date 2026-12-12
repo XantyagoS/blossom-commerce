@@ -29,7 +29,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/products")
-@Tag(name = "Products", description = "Watch catalog. Reading is public; changes require the ADMIN role.")
+@Tag(name = "Products", description = "Flower catalog. Reading is public; changes require the ADMIN role.")
 public class ProductController {
 
     private final ProductService productService;
@@ -45,9 +45,9 @@ public class ProductController {
     @ApiResponse(responseCode = "200", description = "Page of products")
     @ApiErrorResponses.BadRequest
     public PageResponse<ProductResponse> list(
-            @Parameter(description = "Case-insensitive partial match on the name", example = "chrono")
+            @Parameter(description = "Case-insensitive partial match on the name", example = "rose")
             @RequestParam(required = false) String q,
-            @Parameter(description = "Exact category, case-insensitive", example = "diving")
+            @Parameter(description = "Exact category, case-insensitive", example = "bouquets")
             @RequestParam(required = false) String category,
             @ParameterObject
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {

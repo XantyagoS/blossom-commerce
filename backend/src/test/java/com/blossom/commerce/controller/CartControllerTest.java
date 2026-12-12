@@ -33,14 +33,14 @@ class CartControllerTest {
     private ProductRepository productRepository;
 
     private String ana;
-    private Long diverId;
-    private Long chronoId;
+    private Long rosesId;
+    private Long tulipsId;
 
     @BeforeEach
     void setUp() {
         ana = testUsers.customerBearer();
-        diverId = saveProduct("Diver", 1_000L, 5);
-        chronoId = saveProduct("Chronograph", 750L, 10);
+        rosesId = saveProduct("Roses", 1_000L, 5);
+        tulipsId = saveProduct("Tulips", 750L, 10);
     }
 
     @Test
@@ -66,31 +66,31 @@ class CartControllerTest {
 
     @Test
     void fullCartFlow() throws Exception {
-        mockMvc.perform(addItem(ana, diverId, 2))
+        mockMvc.perform(addItem(ana, rosesId, 2))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productName").value("Diver"))
+                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
                 .andExpect(jsonPath("$.items[0].unitPrice.amount").value(1_000))
                 .andExpect(jsonPath("$.items[0].lineTotal.amount").value(2_000));
 
-        mockMvc.perform(addItem(ana, chronoId, 2)).andExpect(status().isOk());
-        mockMvc.perform(addItem(ana, diverId, 1))
+        mockMvc.perform(addItem(ana, tulipsId, 2)).andExpect(status().isOk());
+        mockMvc.perform(addItem(ana, rosesId, 1))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].quantity").value(3))
                 .andExpect(jsonPath("$.totalItems").value(5))
                 .andExpect(jsonPath("$.subtotal.amount").value(4_500));
 
-        mockMvc.perform(put("/api/cart/items/{productId}", chronoId).header(AUTHORIZATION, ana)
+        mockMvc.perform(put("/api/cart/items/{productId}", tulipsId).header(AUTHORIZATION, ana)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":4}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[1].quantity").value(4))
                 .andExpect(jsonPath("$.subtotal.amount").value(6_000));
 
-        mockMvc.perform(delete("/api/cart/items/{productId}", diverId).header(AUTHORIZATION, ana))
+        mockMvc.perform(delete("/api/cart/items/{productId}", rosesId).header(AUTHORIZATION, ana))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productId").value(chronoId));
+                .andExpect(jsonPath("$.items[0].productId").value(tulipsId));
 
         mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana))
                 .andExpect(jsonPath("$.totalItems").value(4));
@@ -103,7 +103,7 @@ class CartControllerTest {
     @Test
     void eachUserHasTheirOwnCart() throws Exception {
         String luis = testUsers.customerBearer();
-        mockMvc.perform(addItem(ana, diverId, 2)).andExpect(status().isOk());
+        mockMvc.perform(addItem(ana, rosesId, 2)).andExpect(status().isOk());
 
         mockMvc.perform(get("/api/cart").header(AUTHORIZATION, luis))
                 .andExpect(jsonPath("$.items", hasSize(0)));
@@ -113,10 +113,10 @@ class CartControllerTest {
 
     @Test
     void addItemBeyondStockReturns409() throws Exception {
-        mockMvc.perform(addItem(ana, diverId, 6))
+        mockMvc.perform(addItem(ana, rosesId, 6))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Diver': requested 6, available 5"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 6, available 5"));
     }
 
     @Test
@@ -135,24 +135,24 @@ class CartControllerTest {
 
     @Test
     void updateItemNotInCartReturns404() throws Exception {
-        mockMvc.perform(put("/api/cart/items/{productId}", diverId).header(AUTHORIZATION, ana)
+        mockMvc.perform(put("/api/cart/items/{productId}", rosesId).header(AUTHORIZATION, ana)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":1}"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Product " + diverId + " is not in the cart"));
+                .andExpect(jsonPath("$.message").value("Product " + rosesId + " is not in the cart"));
     }
 
     @Test
     void deletingProductRemovesItFromCarts() throws Exception {
-        mockMvc.perform(addItem(ana, diverId, 1)).andExpect(status().isOk());
-        mockMvc.perform(addItem(ana, chronoId, 1)).andExpect(status().isOk());
+        mockMvc.perform(addItem(ana, rosesId, 1)).andExpect(status().isOk());
+        mockMvc.perform(addItem(ana, tulipsId, 1)).andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/products/{id}", diverId).header(AUTHORIZATION, testUsers.adminBearer()))
+        mockMvc.perform(delete("/api/products/{id}", rosesId).header(AUTHORIZATION, testUsers.adminBearer()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana))
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productId").value(chronoId));
+                .andExpect(jsonPath("$.items[0].productId").value(tulipsId));
     }
 
     private RequestBuilder addItem(String token, Long productId, int qty) {

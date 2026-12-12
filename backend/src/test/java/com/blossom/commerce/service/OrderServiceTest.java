@@ -59,22 +59,22 @@ class OrderServiceTest {
 
     private User ana;
     private Cart cart;
-    private Product diver;
-    private Product chrono;
+    private Product roses;
+    private Product tulips;
 
     @BeforeEach
     void setUp() {
         orderService = new OrderService(orderRepository, cartRepository, Clock.fixed(NOW, ZoneOffset.UTC));
         ana = user(ANA.id(), ANA.email());
         cart = new Cart(ana);
-        diver = product(1L, "Diver", 1_000L, 5);
-        chrono = product(2L, "Chronograph", 750L, 3);
+        roses = product(1L, "Roses", 1_000L, 5);
+        tulips = product(2L, "Tulips", 750L, 3);
     }
 
     @Test
     void checkoutCreatesOrderForCartOwnerDecrementsStockAndClearsCart() {
-        cart.addItem(diver, 2);
-        cart.addItem(chrono, 3);
+        cart.addItem(roses, 2);
+        cart.addItem(tulips, 3);
         when(cartRepository.findWithItemsByOwnerId(ANA.id())).thenReturn(Optional.of(cart));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order order = inv.getArgument(0);
@@ -92,8 +92,8 @@ class OrderServiceTest {
         assertThat(response.shippingAddress()).isEqualTo("1 Main St");
         assertThat(response.totalItems()).isEqualTo(5);
         assertThat(response.total()).isEqualTo(new Money(4_250L, "USD", 2));
-        assertThat(diver.getStock()).isEqualTo(3);
-        assertThat(chrono.getStock()).isZero();
+        assertThat(roses.getStock()).isEqualTo(3);
+        assertThat(tulips.getStock()).isZero();
         assertThat(cart.isEmpty()).isTrue();
     }
 
@@ -119,23 +119,23 @@ class OrderServiceTest {
 
     @Test
     void checkoutFailsWithoutTouchingStockWhenAnyItemLacksStock() {
-        cart.addItem(diver, 2);
-        cart.addItem(chrono, 3);
-        chrono.setStock(1);
+        cart.addItem(roses, 2);
+        cart.addItem(tulips, 3);
+        tulips.setStock(1);
         when(cartRepository.findWithItemsByOwnerId(ANA.id())).thenReturn(Optional.of(cart));
 
         assertThatThrownBy(() -> orderService.checkout(ANA.id(), new CheckoutRequest("1 Main St")))
                 .isInstanceOf(InsufficientStockException.class)
-                .hasMessageContaining("Chronograph");
-        assertThat(diver.getStock()).isEqualTo(5);
-        assertThat(chrono.getStock()).isEqualTo(1);
+                .hasMessageContaining("Tulips");
+        assertThat(roses.getStock()).isEqualTo(5);
+        assertThat(tulips.getStock()).isEqualTo(1);
         assertThat(cart.getItems()).hasSize(2);
         verify(orderRepository, never()).save(any());
     }
 
     @Test
     void payMovesOwnCreatedOrderToPaid() {
-        Order order = orderOf(ana, 1L, diver, 2);
+        Order order = orderOf(ana, 1L, roses, 2);
         when(orderRepository.findWithItemsById(1L)).thenReturn(Optional.of(order));
         when(orderRepository.saveAndFlush(order)).thenReturn(order);
 
@@ -149,7 +149,7 @@ class OrderServiceTest {
 
     @Test
     void payOtherUsersOrderLooksNotFound() {
-        Order order = orderOf(ana, 1L, diver, 2);
+        Order order = orderOf(ana, 1L, roses, 2);
         when(orderRepository.findWithItemsById(1L)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> orderService.pay(LUIS, 1L, new PaymentRequest(PaymentMethod.CREDIT_CARD, 2_000L)))
@@ -159,7 +159,7 @@ class OrderServiceTest {
 
     @Test
     void payFailsWhenAmountDoesNotMatchTotal() {
-        Order order = orderOf(ana, 1L, diver, 2);
+        Order order = orderOf(ana, 1L, roses, 2);
         when(orderRepository.findWithItemsById(1L)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> orderService.pay(ANA, 1L, new PaymentRequest(PaymentMethod.CREDIT_CARD, 1_999L)))
@@ -173,7 +173,7 @@ class OrderServiceTest {
 
     @Test
     void payFailsWhenOrderAlreadyPaid() {
-        Order order = orderOf(ana, 1L, diver, 1);
+        Order order = orderOf(ana, 1L, roses, 1);
         order.markPaid(PaymentMethod.BANK_TRANSFER, "PAY-1", NOW);
         when(orderRepository.findWithItemsById(1L)).thenReturn(Optional.of(order));
 
@@ -193,7 +193,7 @@ class OrderServiceTest {
 
     @Test
     void findByIdAllowsOwnerAndAdminButHidesFromOthers() {
-        Order order = orderOf(ana, 1L, diver, 1);
+        Order order = orderOf(ana, 1L, roses, 1);
         when(orderRepository.findWithItemsById(1L)).thenReturn(Optional.of(order));
 
         assertThat(orderService.findById(ANA, 1L).id()).isEqualTo(1L);
@@ -207,7 +207,7 @@ class OrderServiceTest {
     void findAllForCustomerOnlyReturnsOwnOrdersAndIgnoresEmailFilter() {
         PageRequest pageable = PageRequest.of(0, 20);
         when(orderRepository.findByCustomerId(ANA.id(), pageable))
-                .thenReturn(new PageImpl<>(List.of(orderOf(ana, 1L, diver, 1)), pageable, 1));
+                .thenReturn(new PageImpl<>(List.of(orderOf(ana, 1L, roses, 1)), pageable, 1));
 
         PageResponse<OrderResponse> page = orderService.findAll(ANA, "luis@example.com", pageable);
 
@@ -220,7 +220,7 @@ class OrderServiceTest {
     void findAllForAdminCanFilterByEmail() {
         PageRequest pageable = PageRequest.of(0, 20);
         when(orderRepository.findByCustomerEmailIgnoreCase("ana@example.com", pageable))
-                .thenReturn(new PageImpl<>(List.of(orderOf(ana, 1L, diver, 1)), pageable, 1));
+                .thenReturn(new PageImpl<>(List.of(orderOf(ana, 1L, roses, 1)), pageable, 1));
 
         PageResponse<OrderResponse> page = orderService.findAll(ADMIN, " ana@example.com ", pageable);
 
@@ -231,7 +231,7 @@ class OrderServiceTest {
     void findAllForAdminWithoutFilterListsEverything() {
         PageRequest pageable = PageRequest.of(0, 20);
         when(orderRepository.findAll(pageable)).thenReturn(new PageImpl<>(
-                List.of(orderOf(ana, 1L, diver, 1), orderOf(user(2L, "luis@example.com"), 2L, diver, 1)), pageable, 2));
+                List.of(orderOf(ana, 1L, roses, 1), orderOf(user(2L, "luis@example.com"), 2L, roses, 1)), pageable, 2));
 
         assertThat(orderService.findAll(ADMIN, null, pageable).totalElements()).isEqualTo(2);
     }

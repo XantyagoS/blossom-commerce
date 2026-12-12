@@ -31,22 +31,22 @@ public class DataSeeder implements SmartInitializingSingleton {
             return;
         }
         List<Product> products = List.of(
-                product("Abyss Diver 300M", "Automatic dive watch, 42 mm steel case, ceramic bezel, 300 m water resistance",
-                        129_900L, 12, "diving"),
-                product("Meridian Chronograph", "Quartz chronograph with tachymeter scale and sapphire crystal, 41 mm",
-                        54_900L, 20, "chronograph"),
-                product("Aviator Pilot Automatic", "Pilot watch with oversized crown and luminous Arabic numerals, 44 mm",
-                        89_500L, 8, "aviation"),
-                product("Classic Dress 38", "Ultra-thin dress watch with leather strap and rose gold-tone case",
-                        64_900L, 15, "dress"),
-                product("Trail Field Watch", "Rugged field watch with canvas strap and 100 m water resistance, 40 mm",
-                        19_900L, 40, "field"),
-                product("Heritage GMT", "Automatic GMT with 24-hour bezel to track a second time zone, 40 mm",
-                        149_000L, 5, "travel"),
-                product("Pulse Smartwatch", "Smartwatch with heart-rate monitor, GPS and 7-day battery life",
-                        24_900L, 30, "smart"),
-                product("Skeleton Tourbillon", "Hand-wound skeleton watch with visible tourbillon movement",
-                        499_000L, 2, "luxury"));
+                product("Red Rose Bouquet", "A dozen long-stem red roses wrapped with seasonal greenery",
+                        6_490L, 25, "bouquets"),
+                product("White Phalaenopsis Orchid", "Double-stem white orchid in a ceramic pot",
+                        7_990L, 10, "plants"),
+                product("Sunflower Bouquet", "Six bright sunflowers with eucalyptus",
+                        4_490L, 30, "bouquets"),
+                product("Mini Succulent Trio", "Three small succulents in terracotta pots",
+                        2_990L, 50, "plants"),
+                product("Tulip Gift Box", "Nine assorted tulips in a keepsake box",
+                        5_990L, 15, "arrangements"),
+                product("Pink Peony Bouquet", "Hand-tied seasonal pink peonies",
+                        8_990L, 8, "bouquets"),
+                product("English Lavender Pot", "Fragrant English lavender in a 6-inch pot",
+                        2_490L, 40, "plants"),
+                product("Wildflower Basket", "Rustic basket of mixed seasonal wildflowers",
+                        6_990L, 12, "arrangements"));
         productRepository.saveAll(products);
         log.info("Sample catalog loaded: {} products", products.size());
     }

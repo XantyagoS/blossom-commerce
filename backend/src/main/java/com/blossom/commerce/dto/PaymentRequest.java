@@ -15,7 +15,7 @@ public record PaymentRequest(
         @NotNull(message = "method is required")
         PaymentMethod method,
 
-        @Schema(description = "Amount in minor units; must equal the order total", example = "259800")
+        @Schema(description = "Amount in minor units; must equal the order total", example = "12980")
         @NotNull(message = "amount is required")
         @Positive(message = "amount must be greater than 0")
         Long amount) {

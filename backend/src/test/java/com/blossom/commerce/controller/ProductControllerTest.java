@@ -46,11 +46,11 @@ class ProductControllerTest {
     void createReturns201WithLocationAndMoney() throws Exception {
         mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Diver 300M", 129_900L, 10, "diving")))
+                        .content(productJson("Red Rose Bouquet", 129_900L, 10, "bouquets")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern(".*/api/products/\\d+$")))
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value("Diver 300M"))
+                .andExpect(jsonPath("$.name").value("Red Rose Bouquet"))
                 .andExpect(jsonPath("$.price.amount").value(129_900))
                 .andExpect(jsonPath("$.price.currency").value("USD"))
                 .andExpect(jsonPath("$.price.decimals").value(2))
@@ -60,7 +60,7 @@ class ProductControllerTest {
 
     @Test
     void readingTheCatalogIsPublic() throws Exception {
-        long id = createProduct("Public Watch", 1_000L, 1, null);
+        long id = createProduct("Public Bouquet", 1_000L, 1, null);
 
         mockMvc.perform(get("/api/products")).andExpect(status().isOk());
         mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isOk());
@@ -70,7 +70,7 @@ class ProductControllerTest {
     void writingWithoutTokenReturns401() throws Exception {
         mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Diver", 1_000L, 1, null)))
+                        .content(productJson("Roses", 1_000L, 1, null)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "Bearer"))
                 .andExpect(jsonPath("$.status").value(401))
@@ -85,7 +85,7 @@ class ProductControllerTest {
 
         mockMvc.perform(post("/api/products").header(AUTHORIZATION, customer)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Diver", 1_000L, 1, null)))
+                        .content(productJson("Roses", 1_000L, 1, null)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.message").value("You do not have permission to perform this action"));
@@ -117,7 +117,7 @@ class ProductControllerTest {
     void createWithDecimalPriceReturns400() throws Exception {
         mockMvc.perform(post("/api/products").header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Diver\",\"price\":1299.99,\"stock\":1}"))
+                        .content("{\"name\":\"Roses\",\"price\":64.90,\"stock\":1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("price"))
                 .andExpect(jsonPath("$.errors[0].message").value("must be a valid Long"));
@@ -134,12 +134,12 @@ class ProductControllerTest {
 
     @Test
     void getReturnsProduct() throws Exception {
-        long id = createProduct("Pilot Automatic", 89_500L, 5, "aviation");
+        long id = createProduct("White Orchid", 89_500L, 5, "plants");
 
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("Pilot Automatic"))
+                .andExpect(jsonPath("$.name").value("White Orchid"))
                 .andExpect(jsonPath("$.price.amount").value(89_500));
     }
 
@@ -161,25 +161,25 @@ class ProductControllerTest {
 
     @Test
     void listFiltersByNameAndCategoryAndPaginates() throws Exception {
-        createProduct("Steel Chronograph", 1_000L, 1, "sport");
-        createProduct("Gold Chronograph", 1_100L, 1, "sport");
-        createProduct("Field Watch", 1_200L, 1, "outdoor");
+        createProduct("Pink Tulip Box", 1_000L, 1, "arrangements");
+        createProduct("Yellow Tulip Box", 1_100L, 1, "arrangements");
+        createProduct("Mini Succulent", 1_200L, 1, "succulents");
 
-        mockMvc.perform(get("/api/products").param("q", "chrono"))
+        mockMvc.perform(get("/api/products").param("q", "tulip"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mockMvc.perform(get("/api/products").param("category", "OUTDOOR"))
+        mockMvc.perform(get("/api/products").param("category", "SUCCULENTS"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].name").value("Field Watch"));
+                .andExpect(jsonPath("$.content[0].name").value("Mini Succulent"));
 
         mockMvc.perform(get("/api/products").param("size", "2").param("page", "1").param("sort", "price,desc"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.content[0].name").value("Steel Chronograph"));
+                .andExpect(jsonPath("$.content[0].name").value("Pink Tulip Box"));
     }
 
     @Test
@@ -191,13 +191,13 @@ class ProductControllerTest {
 
     @Test
     void updateReplacesProduct() throws Exception {
-        long id = createProduct("Dress Watch", 64_900L, 30, "dress");
+        long id = createProduct("Sunflower Bouquet", 64_900L, 30, "seasonal");
 
         mockMvc.perform(put("/api/products/{id}", id).header(AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Dress Watch Rose Gold", 74_900L, 12, "dress")))
+                        .content(productJson("Sunflower Bouquet XL", 74_900L, 12, "seasonal")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Dress Watch Rose Gold"))
+                .andExpect(jsonPath("$.name").value("Sunflower Bouquet XL"))
                 .andExpect(jsonPath("$.price.amount").value(74_900))
                 .andExpect(jsonPath("$.stock").value(12));
     }
@@ -212,7 +212,7 @@ class ProductControllerTest {
 
     @Test
     void deleteRemovesProduct() throws Exception {
-        long id = createProduct("Digital Sport", 19_900L, 50, "sport");
+        long id = createProduct("Lavender Pot", 19_900L, 50, "arrangements");
 
         mockMvc.perform(delete("/api/products/{id}", id).header(AUTHORIZATION, admin)).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
