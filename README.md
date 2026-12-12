@@ -92,8 +92,8 @@ npm test
 - **Backend:** 109 tests: unit tests with JUnit 5 and Mockito, and integration tests with MockMvc on H2 (same
   Flyway schema as PostgreSQL). **Coverage: 91.4% of lines and 85.0% of branches** (JaCoCo). The build fails
   below 80%; the HTML report is in `backend/target/site/jacoco/index.html`.
-- **Frontend:** 39 tests with Vitest and Testing Library and a mocked `fetch`. They cover the HTTP client and
-  services, money formatting, form validation, catalog filters and the authentication flow (login, register,
+- **Frontend:** 42 tests with Vitest and Testing Library and a mocked `fetch`. They cover the HTTP client and
+  services, money formatting, form validation, catalog filters, the default product image and the authentication flow (login, register,
   logout, token expiry, role-protected routes).
 
 ## Notes

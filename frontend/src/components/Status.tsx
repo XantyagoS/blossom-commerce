@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import defaultProductImage from '../assets/product-placeholder.svg';
 import { ApiRequestError } from '../api/client';
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
@@ -83,10 +84,23 @@ export function Pagination({
 }
 
 /** Imagen del producto o, si no hay, el rayado del diseño. */
+/**
+ * Imagen del producto. Si no tiene imageUrl o la imagen no carga, muestra la ilustración por defecto.
+ */
 export function ProductImage({ src, alt, className = '' }: { src: string | null; alt: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  // Al cambiar de producto se vuelve a intentar con su imagen.
+  useEffect(() => setFailed(false), [src]);
+  const useDefault = !src || failed;
   return (
     <div className={`product-image ${className}`.trim()}>
-      {src && <img src={src} alt={alt} loading="lazy" />}
+      <img
+        src={useDefault ? defaultProductImage : src}
+        alt={alt}
+        loading="lazy"
+        data-default={useDefault || undefined}
+        onError={useDefault ? undefined : () => setFailed(true)}
+      />
     </div>
   );
 }

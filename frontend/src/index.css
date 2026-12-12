@@ -107,7 +107,7 @@ legend { font-size: 13px; margin-bottom: 6px; }
 .pill { display: inline-block; border: 1px solid var(--ink); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 400; }
 .pill-solid { background: var(--ink); color: #fff; }
 
-/* Imagen de producto: rayado cuando no hay foto */
+/* Imagen de producto: la foto o, si no hay, la ilustración por defecto (assets/product-placeholder.svg) */
 .product-image {
   aspect-ratio: 1; width: 100%; border: 1px solid var(--ink); border-radius: var(--radius-lg); overflow: hidden;
   display: flex; align-items: center; justify-content: center;

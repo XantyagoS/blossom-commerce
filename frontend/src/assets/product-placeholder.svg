@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Flower">
+  <rect width="400" height="400" fill="#f2f2f2"/>
+  <g fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M200 205 V325"/>
+    <path d="M200 285 C175 255 140 255 125 270 C150 290 180 292 200 285 Z" fill="#fff"/>
+    <path d="M200 255 C225 228 260 230 273 245 C250 265 220 265 200 255 Z" fill="#fff"/>
+    <g fill="#fff">
+      <ellipse cx="200" cy="120" rx="26" ry="42"/>
+      <ellipse cx="200" cy="200" rx="26" ry="42"/>
+      <ellipse cx="160" cy="160" rx="42" ry="26"/>
+      <ellipse cx="240" cy="160" rx="42" ry="26"/>
+      <ellipse cx="172" cy="132" rx="26" ry="38" transform="rotate(-45 172 132)"/>
+      <ellipse cx="228" cy="132" rx="26" ry="38" transform="rotate(45 228 132)"/>
+      <ellipse cx="172" cy="188" rx="26" ry="38" transform="rotate(45 172 188)"/>
+      <ellipse cx="228" cy="188" rx="26" ry="38" transform="rotate(-45 228 188)"/>
+    </g>
+    <circle cx="200" cy="160" r="20" fill="#111"/>
+    <path d="M150 325 H250"/>
+  </g>
+</svg>

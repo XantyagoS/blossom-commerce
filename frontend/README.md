@@ -37,6 +37,8 @@ Si la defines con otro origen, añádelo a `CORS_ALLOWED_ORIGINS` en el backend.
 
 La interfaz implementa el diseño `Marketplace.dc.html` (Claude Design): monocromo, tipografía Nunito, bordes de
 1px y textos en inglés. El logo está en `src/assets/blossom-logo.png` y los estilos en `src/index.css`.
+Los productos sin `imageUrl`, o cuya imagen no carga, muestran una ilustración por defecto
+(`src/assets/product-placeholder.svg`).
 
 Diferencias con el diseño, impuestas por el API:
 
@@ -98,5 +100,6 @@ src/
 - `src/auth/auth.test.tsx`: login, registro, logout, expiración por 401 y por `expiresAt`, y rutas por rol,
   renderizando la app completa con `fetch` simulado.
 - `src/lib/validation.test.ts`: reglas de validación de cada formulario.
+- `src/components/ProductImage.test.tsx`: imagen del producto o, si falta o no carga, la imagen por defecto.
 - `src/pages/forms.test.tsx`: los formularios no se envían con datos inválidos y marcan el campo, y el catálogo
   carga las categorías y filtra por rango de precio en centavos.
