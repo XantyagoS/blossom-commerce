@@ -25,7 +25,7 @@ class OpenApiDocsTest {
                 .andExpect(jsonPath("$.info.title").value("Blossom Commerce API"))
                 .andExpect(jsonPath("$.paths['/api/products'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/products/{id}'].delete").exists())
-                .andExpect(jsonPath("$.paths['/api/carts/{cartId}/items/{productId}'].put").exists())
+                .andExpect(jsonPath("$.paths['/api/cart/items/{productId}'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/orders'].post.responses['409']").exists())
                 .andExpect(jsonPath("$.paths['/api/orders/{id}/payment'].post.responses['422']").exists())
                 .andExpect(jsonPath("$.paths['/api/products'].get.parameters[*].name",

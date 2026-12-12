@@ -15,6 +15,7 @@ import com.blossom.commerce.model.Product;
 import com.blossom.commerce.model.StoreCurrency;
 import com.blossom.commerce.repository.CartRepository;
 import com.blossom.commerce.repository.OrderRepository;
+import com.blossom.commerce.security.AuthenticatedUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -27,9 +28,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * Checkout, payment and queries. Customers only see and pay their own orders (others answer 404,
+ * so their existence is not revealed); admins can see every order.
+ */
 @Service
 @Transactional(readOnly = true)
 public class OrderService {
+
+    private static final String EMPTY_CART = "Cart is empty; add products before placing an order";
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
@@ -42,20 +49,19 @@ public class OrderService {
     }
 
     /**
-     * Creates an order from the cart contents: validates and decrements stock,
+     * Creates an order from the user's cart: validates and decrements stock,
      * snapshots current names and prices, and empties the cart. All or nothing.
      */
     @Transactional
-    public OrderResponse checkout(CheckoutRequest request) {
-        Cart cart = cartRepository.findWithItemsById(request.cartId())
-                .orElseThrow(() -> ResourceNotFoundException.of("Cart", request.cartId()));
+    public OrderResponse checkout(Long userId, CheckoutRequest request) {
+        Cart cart = cartRepository.findWithItemsByOwnerId(userId)
+                .orElseThrow(() -> new BusinessException(EMPTY_CART));
         if (cart.isEmpty()) {
-            throw new BusinessException("Cart is empty; add products before placing an order");
+            throw new BusinessException(EMPTY_CART);
         }
 
         Order order = new Order();
-        order.setCustomerName(request.customerName().trim());
-        order.setCustomerEmail(request.customerEmail().trim().toLowerCase(Locale.ROOT));
+        order.setCustomer(cart.getOwner());
         order.setShippingAddress(request.shippingAddress().trim());
         order.setCurrency(StoreCurrency.CODE, StoreCurrency.DECIMALS);
 
@@ -77,12 +83,15 @@ public class OrderService {
     }
 
     /**
-     * Registers a (simulated) payment for a CREATED order and moves it to PAID.
+     * Registers a (simulated) payment for one of the caller's CREATED orders and moves it to PAID.
      * The amount must match the order total exactly.
      */
     @Transactional
-    public OrderResponse pay(Long orderId, PaymentRequest request) {
+    public OrderResponse pay(AuthenticatedUser caller, Long orderId, PaymentRequest request) {
         Order order = getOrder(orderId);
+        if (!order.isOwnedBy(caller.id())) {
+            throw ResourceNotFoundException.of("Order", orderId);
+        }
         if (order.getStatus() != OrderStatus.CREATED) {
             throw new BusinessException(HttpStatus.CONFLICT,
                     "Order " + orderId + " cannot be paid because it is " + order.getStatus());
@@ -96,15 +105,27 @@ public class OrderService {
         return OrderResponse.from(orderRepository.saveAndFlush(order));
     }
 
-    public PageResponse<OrderResponse> findAll(String customerEmail, Pageable pageable) {
-        Page<Order> page = StringUtils.hasText(customerEmail)
-                ? orderRepository.findByCustomerEmailIgnoreCase(customerEmail.trim(), pageable)
-                : orderRepository.findAll(pageable);
+    /**
+     * Customers get their own orders; admins get every order, optionally filtered by customer email.
+     */
+    public PageResponse<OrderResponse> findAll(AuthenticatedUser caller, String customerEmail, Pageable pageable) {
+        Page<Order> page;
+        if (!caller.isAdmin()) {
+            page = orderRepository.findByCustomerId(caller.id(), pageable);
+        } else if (StringUtils.hasText(customerEmail)) {
+            page = orderRepository.findByCustomerEmailIgnoreCase(customerEmail.trim(), pageable);
+        } else {
+            page = orderRepository.findAll(pageable);
+        }
         return PageResponse.from(page, OrderResponse::from);
     }
 
-    public OrderResponse findById(Long id) {
-        return OrderResponse.from(getOrder(id));
+    public OrderResponse findById(AuthenticatedUser caller, Long id) {
+        Order order = getOrder(id);
+        if (!caller.isAdmin() && !order.isOwnedBy(caller.id())) {
+            throw ResourceNotFoundException.of("Order", id);
+        }
+        return OrderResponse.from(order);
     }
 
     private Order getOrder(Long id) {

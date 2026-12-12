@@ -1,6 +1,5 @@
 package com.blossom.commerce.controller;
 
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -12,12 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.blossom.commerce.IntegrationTest;
-import com.blossom.commerce.support.TestUsers;
 import com.blossom.commerce.model.Product;
+import com.blossom.commerce.model.Role;
+import com.blossom.commerce.model.User;
 import com.blossom.commerce.repository.ProductRepository;
+import com.blossom.commerce.support.TestUsers;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,35 +33,49 @@ class OrderControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private TestUsers testUsers;
-
-    private String admin;
+    private ObjectMapper objectMapper;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private TestUsers testUsers;
 
     @Autowired
     private ProductRepository productRepository;
 
+    private User anaUser;
+    private String ana;
+    private String luis;
+    private String admin;
     private Long diverId;
     private Long chronoId;
 
     @BeforeEach
     void setUp() {
+        anaUser = testUsers.create("ana@example.com", Role.CUSTOMER);
+        ana = testUsers.bearer(anaUser);
+        luis = testUsers.bearer(testUsers.create("luis@example.com", Role.CUSTOMER));
         admin = testUsers.adminBearer();
         diverId = saveProduct("Diver", 1_000L, 5);
         chronoId = saveProduct("Chronograph", 750L, 10);
     }
 
     @Test
-    void checkoutCreatesOrderUpdatesStockAndEmptiesCart() throws Exception {
-        String cartId = cartWith(Map.of(diverId, 2, chronoId, 4));
+    void ordersRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shippingAddress\":\"x\"}"))
+                .andExpect(status().isUnauthorized());
+    }
 
-        checkout(cartId, "ana@example.com")
+    @Test
+    void checkoutCreatesOrderForCurrentUserUpdatesStockAndEmptiesCart() throws Exception {
+        fillCart(ana, Map.of(diverId, 2, chronoId, 4));
+
+        checkout(ana)
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern(".*/api/orders/\\d+$")))
                 .andExpect(jsonPath("$.status").value("CREATED"))
-                .andExpect(jsonPath("$.customerName").value("Ana"))
+                .andExpect(jsonPath("$.customerId").value(anaUser.getId()))
+                .andExpect(jsonPath("$.customerEmail").value("ana@example.com"))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.totalItems").value(6))
                 .andExpect(jsonPath("$.total.amount").value(5_000))
@@ -69,19 +84,21 @@ class OrderControllerTest {
 
         mockMvc.perform(get("/api/products/{id}", diverId)).andExpect(jsonPath("$.stock").value(3));
         mockMvc.perform(get("/api/products/{id}", chronoId)).andExpect(jsonPath("$.stock").value(6));
-        mockMvc.perform(get("/api/carts/{id}", cartId)).andExpect(jsonPath("$.items", hasSize(0)));
+        mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana)).andExpect(jsonPath("$.items", hasSize(0)));
     }
 
     @Test
     void orderKeepsPriceSnapshotAfterProductChangesOrIsDeleted() throws Exception {
-        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+        fillCart(ana, Map.of(diverId, 1));
+        long orderId = placeOrder(ana);
 
         Product diver = productRepository.findById(diverId).orElseThrow();
         diver.setPrice(9_900L);
         productRepository.saveAndFlush(diver);
-        mockMvc.perform(delete("/api/products/{id}", diverId).header(AUTHORIZATION, admin)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/products/{id}", diverId).header(AUTHORIZATION, admin))
+                .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/orders/{id}", orderId))
+        mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].productId").value(diverId))
                 .andExpect(jsonPath("$.items[0].productName").value("Diver"))
@@ -91,100 +108,114 @@ class OrderControllerTest {
 
     @Test
     void checkoutWithEmptyCartReturns422() throws Exception {
-        String cartId = cartWith(Map.of());
-
-        checkout(cartId, "ana@example.com")
+        checkout(ana)
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.status").value(422));
     }
 
     @Test
     void checkoutWhenStockDroppedReturns409AndKeepsCart() throws Exception {
-        String cartId = cartWith(Map.of(diverId, 3));
+        fillCart(ana, Map.of(diverId, 3));
         Product diver = productRepository.findById(diverId).orElseThrow();
         diver.setStock(2);
         productRepository.saveAndFlush(diver);
 
-        checkout(cartId, "ana@example.com")
+        checkout(ana)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Insufficient stock for 'Diver': requested 3, available 2"));
 
-        mockMvc.perform(get("/api/carts/{id}", cartId)).andExpect(jsonPath("$.items", hasSize(1)));
+        mockMvc.perform(get("/api/cart").header(AUTHORIZATION, ana)).andExpect(jsonPath("$.items", hasSize(1)));
     }
 
     @Test
-    void checkoutWithUnknownCartReturns404() throws Exception {
-        checkout(UUID.randomUUID().toString(), "ana@example.com").andExpect(status().isNotFound());
-    }
-
-    @Test
-    void checkoutWithInvalidBodyReturns400() throws Exception {
-        mockMvc.perform(post("/api/orders")
+    void checkoutWithoutShippingAddressReturns400() throws Exception {
+        mockMvc.perform(post("/api/orders").header(AUTHORIZATION, ana)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"customerName\":\"\",\"customerEmail\":\"no-es-email\"}"))
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[*].field", hasItem("cartId")))
-                .andExpect(jsonPath("$.errors[*].field", hasItem("customerName")))
-                .andExpect(jsonPath("$.errors[*].field", hasItem("customerEmail")))
-                .andExpect(jsonPath("$.errors[*].field", hasItem("shippingAddress")));
+                .andExpect(jsonPath("$.errors[0].field").value("shippingAddress"));
     }
 
     @Test
-    void listOrdersFiltersByEmailNewestFirst() throws Exception {
-        long first = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
-        placeOrder(cartWith(Map.of(chronoId, 1)), "luis@example.com");
-        long third = placeOrder(cartWith(Map.of(chronoId, 2)), "ana@example.com");
+    void customersOnlySeeTheirOwnOrdersAndAdminSeesAll() throws Exception {
+        fillCart(ana, Map.of(diverId, 1));
+        long anaFirst = placeOrder(ana);
+        fillCart(luis, Map.of(chronoId, 1));
+        long luisOrder = placeOrder(luis);
+        fillCart(ana, Map.of(chronoId, 2));
+        long anaSecond = placeOrder(ana);
 
-        mockMvc.perform(get("/api/orders").param("email", "ANA@example.com"))
+        mockMvc.perform(get("/api/orders").header(AUTHORIZATION, ana).param("email", "luis@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.content[0].id").value(third))
-                .andExpect(jsonPath("$.content[1].id").value(first));
+                .andExpect(jsonPath("$.content[0].id").value(anaSecond))
+                .andExpect(jsonPath("$.content[1].id").value(anaFirst));
 
-        mockMvc.perform(get("/api/orders"))
+        mockMvc.perform(get("/api/orders/{id}", luisOrder).header(AUTHORIZATION, ana))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/orders").header(AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.totalElements").value(3));
+        mockMvc.perform(get("/api/orders").header(AUTHORIZATION, admin).param("email", "LUIS@example.com"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(luisOrder));
+        mockMvc.perform(get("/api/orders/{id}", luisOrder).header(AUTHORIZATION, admin))
+                .andExpect(status().isOk());
     }
 
     @Test
     void payMovesOrderToPaidAndRejectsSecondPayment() throws Exception {
-        long orderId = placeOrder(cartWith(Map.of(diverId, 2)), "ana@example.com");
+        fillCart(ana, Map.of(diverId, 2));
+        long orderId = placeOrder(ana);
 
-        mockMvc.perform(get("/api/orders/{id}", orderId))
+        mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
                 .andExpect(jsonPath("$.status").value("CREATED"))
                 .andExpect(jsonPath("$.payment").doesNotExist());
 
-        pay(orderId, "CREDIT_CARD", 2_000)
+        pay(ana, orderId, "CREDIT_CARD", 2_000)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.payment.method").value("CREDIT_CARD"))
                 .andExpect(jsonPath("$.payment.reference", matchesPattern("PAY-[0-9A-F]{16}")))
                 .andExpect(jsonPath("$.payment.paidAt").isNotEmpty());
 
-        pay(orderId, "CREDIT_CARD", 2_000)
+        pay(ana, orderId, "CREDIT_CARD", 2_000)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Order " + orderId + " cannot be paid because it is PAID"));
     }
 
     @Test
-    void payWithWrongAmountReturns422() throws Exception {
-        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+    void onlyTheOwnerCanPay() throws Exception {
+        fillCart(ana, Map.of(diverId, 1));
+        long orderId = placeOrder(ana);
 
-        pay(orderId, "DEBIT_CARD", 999)
+        pay(luis, orderId, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
+        pay(admin, orderId, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/orders/{id}", orderId).header(AUTHORIZATION, ana))
+                .andExpect(jsonPath("$.status").value("CREATED"));
+    }
+
+    @Test
+    void payWithWrongAmountReturns422() throws Exception {
+        fillCart(ana, Map.of(diverId, 1));
+        long orderId = placeOrder(ana);
+
+        pay(ana, orderId, "DEBIT_CARD", 999)
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message").value("Payment amount 999 does not match order total 1000"));
-
-        mockMvc.perform(get("/api/orders/{id}", orderId)).andExpect(jsonPath("$.status").value("CREATED"));
     }
 
     @Test
     void payWithInvalidMethodReturns400() throws Exception {
-        long orderId = placeOrder(cartWith(Map.of(diverId, 1)), "ana@example.com");
+        fillCart(ana, Map.of(diverId, 1));
+        long orderId = placeOrder(ana);
 
-        pay(orderId, "BITCOIN", 1_000)
+        pay(ana, orderId, "BITCOIN", 1_000)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("method"));
 
-        mockMvc.perform(post("/api/orders/{id}/payment", orderId)
+        mockMvc.perform(post("/api/orders/{id}/payment", orderId).header(AUTHORIZATION, ana)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -192,50 +223,41 @@ class OrderControllerTest {
     }
 
     @Test
-    void payUnknownOrderReturns404() throws Exception {
-        pay(999_999L, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void getUnknownOrderReturns404() throws Exception {
-        mockMvc.perform(get("/api/orders/{id}", 999_999))
+    void unknownOrderReturns404() throws Exception {
+        mockMvc.perform(get("/api/orders/{id}", 999_999).header(AUTHORIZATION, ana))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Order with id 999999 not found"));
+        pay(ana, 999_999L, "CREDIT_CARD", 1_000).andExpect(status().isNotFound());
     }
 
-    private ResultActions checkout(String cartId, String email) throws Exception {
-        Map<String, Object> body = Map.of(
-                "cartId", cartId,
-                "customerName", "Ana",
-                "customerEmail", email,
-                "shippingAddress", "1 Main St, Springfield");
-        return mockMvc.perform(post("/api/orders")
+    private ResultActions checkout(String token) throws Exception {
+        return mockMvc.perform(post("/api/orders").header(AUTHORIZATION, token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)));
+                .content("{\"shippingAddress\":\"1 Main St, Springfield\"}"));
     }
 
-    private ResultActions pay(long orderId, String method, long amount) throws Exception {
-        return mockMvc.perform(post("/api/orders/{id}/payment", orderId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"method\":\"" + method + "\",\"amount\":" + amount + "}"));
-    }
-
-    private long placeOrder(String cartId, String email) throws Exception {
-        String body = checkout(cartId, email).andExpect(status().isCreated())
+    private long placeOrder(String token) throws Exception {
+        String body = checkout(token).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(body).get("id").asLong();
     }
 
-    private String cartWith(Map<Long, Integer> items) throws Exception {
-        String body = mockMvc.perform(post("/api/carts")).andReturn().getResponse().getContentAsString();
-        String cartId = objectMapper.readTree(body).get("id").asText();
+    private ResultActions pay(String token, long orderId, String method, long amount) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("method", method);
+        body.put("amount", amount);
+        return mockMvc.perform(post("/api/orders/{id}/payment", orderId).header(AUTHORIZATION, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(body)));
+    }
+
+    private void fillCart(String token, Map<Long, Integer> items) throws Exception {
         for (Map.Entry<Long, Integer> entry : items.entrySet()) {
-            mockMvc.perform(post("/api/carts/{cartId}/items", cartId)
+            mockMvc.perform(post("/api/cart/items").header(AUTHORIZATION, token)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"productId\":" + entry.getKey() + ",\"quantity\":" + entry.getValue() + "}"))
                     .andExpect(status().isOk());
         }
-        return cartId;
     }
 
     private Long saveProduct(String name, long price, int stock) {

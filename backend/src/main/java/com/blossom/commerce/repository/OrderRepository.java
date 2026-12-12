@@ -13,4 +13,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findWithItemsById(Long id);
 
     Page<Order> findByCustomerEmailIgnoreCase(String customerEmail, Pageable pageable);
+
+    Page<Order> findByCustomerId(Long customerId, Pageable pageable);
 }

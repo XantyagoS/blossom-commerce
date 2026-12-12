@@ -34,7 +34,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * <ul>
  *   <li>Public: health, API docs, registration/login and reading the catalog.</li>
  *   <li>ADMIN only: creating, updating and deleting products.</li>
- *   <li>Everything else requires a valid bearer token.</li>
+ *   <li>Everything else (cart, orders, profile) requires a valid bearer token; ownership of carts
+ *       and orders is enforced in the services.</li>
  * </ul>
  */
 @Configuration
@@ -65,7 +66,6 @@ public class SecurityConfig {
                                 antMatcher(HttpMethod.POST, "/api/auth/login")).permitAll()
                         .requestMatchers(antMatcher(HttpMethod.GET, "/api/products/**")).permitAll()
                         .requestMatchers(antMatcher("/api/products/**")).hasRole("ADMIN")
-                        .requestMatchers(antMatcher("/api/carts/**"), antMatcher("/api/orders/**")).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))

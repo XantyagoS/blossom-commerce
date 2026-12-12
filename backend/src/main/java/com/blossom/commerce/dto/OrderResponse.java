@@ -8,6 +8,7 @@ import java.util.List;
 public record OrderResponse(
         Long id,
         OrderStatus status,
+        Long customerId,
         String customerName,
         String customerEmail,
         String shippingAddress,
@@ -23,6 +24,7 @@ public record OrderResponse(
         return new OrderResponse(
                 order.getId(),
                 order.getStatus(),
+                order.getCustomer() == null ? null : order.getCustomer().getId(),
                 order.getCustomerName(),
                 order.getCustomerEmail(),
                 order.getShippingAddress(),
