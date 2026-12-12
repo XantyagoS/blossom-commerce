@@ -1,8 +1,10 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
+import { RequireAuth } from './auth/guards';
 import { CartProvider } from './cart/CartContext';
 import Layout, { Page } from './components/Layout';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { CartPage, CheckoutPage } from './pages/CartPages';
 import { CatalogPage, ProductDetailPage } from './pages/CatalogPages';
 
 function NotFound() {
@@ -26,6 +28,8 @@ export default function App() {
             <Route path="products/:id" element={<ProductDetailPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
+            <Route path="cart" element={<RequireAuth><CartPage /></RequireAuth>} />
+            <Route path="checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

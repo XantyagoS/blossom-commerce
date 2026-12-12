@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useCart } from '../cart/CartContext';
 import Logo from './Logo';
 
 export default function Layout() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { cart } = useCart();
   const { pathname } = useLocation();
   // Como en el diseño, login y registro van sin cabecera: el logo está en la propia tarjeta.
   const bare = !isAuthenticated && (pathname === '/login' || pathname === '/register');
@@ -25,6 +27,7 @@ export default function Layout() {
           </NavLink>
           {isAuthenticated ? (
             <>
+              <NavLink to="/cart">Cart ({cart?.totalItems ?? 0})</NavLink>
               <span className="user-email">
                 {user?.email}
                 {isAdmin && ' · admin'}
