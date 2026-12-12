@@ -31,11 +31,22 @@ public class DataSeeder implements SmartInitializingSingleton {
             return;
         }
         List<Product> products = List.of(
-                product("Ramo de rosas rojas", "Doce rosas rojas frescas con follaje", 8990000L, 25, "bouquets"),
-                product("Orquídea phalaenopsis", "Orquídea blanca en matera de cerámica", 12990000L, 10, "plants"),
-                product("Girasoles de temporada", "Bouquet de seis girasoles", 6490000L, 30, "bouquets"),
-                product("Suculenta mini", "Suculenta en matera de barro", 1990000L, 50, "plants"),
-                product("Caja de tulipanes", "Caja con nueve tulipanes surtidos", 10990000L, 15, "arreglos"));
+                product("Abyss Diver 300M", "Automatic dive watch, 42 mm steel case, ceramic bezel, 300 m water resistance",
+                        129_900L, 12, "diving"),
+                product("Meridian Chronograph", "Quartz chronograph with tachymeter scale and sapphire crystal, 41 mm",
+                        54_900L, 20, "chronograph"),
+                product("Aviator Pilot Automatic", "Pilot watch with oversized crown and luminous Arabic numerals, 44 mm",
+                        89_500L, 8, "aviation"),
+                product("Classic Dress 38", "Ultra-thin dress watch with leather strap and rose gold-tone case",
+                        64_900L, 15, "dress"),
+                product("Trail Field Watch", "Rugged field watch with canvas strap and 100 m water resistance, 40 mm",
+                        19_900L, 40, "field"),
+                product("Heritage GMT", "Automatic GMT with 24-hour bezel to track a second time zone, 40 mm",
+                        149_000L, 5, "travel"),
+                product("Pulse Smartwatch", "Smartwatch with heart-rate monitor, GPS and 7-day battery life",
+                        24_900L, 30, "smart"),
+                product("Skeleton Tourbillon", "Hand-wound skeleton watch with visible tourbillon movement",
+                        499_000L, 2, "luxury"));
         productRepository.saveAll(products);
         log.info("Sample catalog loaded: {} products", products.size());
     }
