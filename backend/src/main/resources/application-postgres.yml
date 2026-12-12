@@ -1,0 +1,10 @@
+# Perfil de ejemplo para PostgreSQL: SPRING_PROFILES_ACTIVE=postgres
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/blossom}
+    username: ${DB_USERNAME:blossom}
+    password: ${DB_PASSWORD:blossom}
+    driver-class-name: org.postgresql.Driver
+  h2:
+    console:
+      enabled: false
