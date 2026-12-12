@@ -29,6 +29,7 @@ export default function Layout() {
             <>
               <NavLink to="/orders">Orders</NavLink>
               <NavLink to="/cart">Cart ({cart?.totalItems ?? 0})</NavLink>
+              {isAdmin && <NavLink to="/admin/products">Admin</NavLink>}
               <span className="user-email">
                 {user?.email}
                 {isAdmin && ' · admin'}

@@ -7,6 +7,7 @@ import { apiError, jsonResponse, money } from '../test/http';
 import { loadSession, SESSION_KEY } from './AuthContext';
 
 const customer = { id: 1, name: 'Ana', email: 'ana@example.com', role: 'CUSTOMER', createdAt: '2026-01-01T00:00:00Z' };
+const admin = { ...customer, id: 2, name: 'Root', role: 'ADMIN' };
 const future = () => new Date(Date.now() + 3600_000).toISOString();
 const emptyCart = { id: 'c1', items: [], totalItems: 0, subtotal: money(0), createdAt: '', updatedAt: '' };
 const emptyPage = { content: [], page: 0, size: 8, totalElements: 0, totalPages: 0 };
@@ -159,6 +160,34 @@ describe('flujo de autenticación', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('rutas por rol', () => {
+  it('un cliente no puede entrar en la administración', async () => {
+    storeSession(customer);
+    routeFetch({ 'GET /api/cart': () => jsonResponse(200, emptyCart) });
+    renderApp('/admin/products');
+    expect(await screen.findByText('This section is for administrators only.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('un admin ve la administración en la navegación', async () => {
+    storeSession(admin);
+    routeFetch({
+      'GET /api/cart': () => jsonResponse(200, emptyCart),
+      'GET /api/products': () =>
+        jsonResponse(200, {
+          ...emptyPage,
+          content: [{ id: 1, name: 'Red Rose Bouquet', price: money(6490), stock: 3, category: 'bouquets', imageUrl: null }],
+          totalElements: 1,
+          totalPages: 1,
+        }),
+    });
+    renderApp('/admin/products');
+    expect(await screen.findByRole('heading', { name: 'Manage products' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Red Rose Bouquet' })).toBeInTheDocument();
+    expect(screen.getByText('$64.90')).toBeInTheDocument();
   });
 });
 

@@ -1,8 +1,9 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
-import { RequireAuth } from './auth/guards';
+import { RequireAdmin, RequireAuth } from './auth/guards';
 import { CartProvider } from './cart/CartContext';
 import Layout, { Page } from './components/Layout';
+import { EditProductPage, AdminProductsPage, NewProductPage } from './pages/admin/AdminPages';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { CartPage, CheckoutPage } from './pages/CartPages';
 import { CatalogPage, ProductDetailPage } from './pages/CatalogPages';
@@ -33,6 +34,9 @@ export default function App() {
             <Route path="checkout" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
             <Route path="orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
             <Route path="orders/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
+            <Route path="admin/products" element={<RequireAdmin><AdminProductsPage /></RequireAdmin>} />
+            <Route path="admin/products/new" element={<RequireAdmin><NewProductPage /></RequireAdmin>} />
+            <Route path="admin/products/:id/edit" element={<RequireAdmin><EditProductPage /></RequireAdmin>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
