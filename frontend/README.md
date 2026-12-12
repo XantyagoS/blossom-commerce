@@ -35,8 +35,11 @@ Si la defines con otro origen, añádelo a `CORS_ALLOWED_ORIGINS` en el backend.
 
 ## Diseño
 
-La interfaz implementa el diseño `Marketplace.dc.html` (Claude Design): monocromo, tipografía Nunito, bordes de
-1px y textos en inglés. El logo está en `src/assets/blossom-logo.png` y los estilos en `src/index.css`.
+La interfaz parte de la estructura del diseño `Marketplace.dc.html` (Claude Design), con textos en inglés, y toma
+el estilo visual de Blossom (blossom.com): textos azul marino (`#001d3d`), acento coral (`#dc634b`), fondos
+`#f3f6f9`, bordes suaves (`#e0e6ed`), tarjetas redondeadas y botones negros en forma de píldora. La tipografía es
+DM Sans (Google Fonts). Los colores están como variables CSS al inicio de `src/index.css`. El logo está en
+`src/assets/blossom-logo.png`.
 Los productos sin `imageUrl`, o cuya imagen no carga, muestran una ilustración por defecto
 (`src/assets/product-placeholder.svg`).
 
