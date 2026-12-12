@@ -5,3 +5,4 @@
 
 # Local environment
 .env
+*.tsbuildinfo
