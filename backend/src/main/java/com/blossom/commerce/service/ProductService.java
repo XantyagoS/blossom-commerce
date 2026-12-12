@@ -5,6 +5,7 @@ import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Product;
+import com.blossom.commerce.repository.CartItemRepository;
 import com.blossom.commerce.repository.ProductRepository;
 import com.blossom.commerce.repository.ProductSpecifications;
 import org.springframework.data.domain.Pageable;
@@ -18,9 +19,11 @@ import org.springframework.util.StringUtils;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final CartItemRepository cartItemRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, CartItemRepository cartItemRepository) {
         this.productRepository = productRepository;
+        this.cartItemRepository = cartItemRepository;
     }
 
     public PageResponse<ProductResponse> findAll(String query, String category, Pageable pageable) {
@@ -50,6 +53,8 @@ public class ProductService {
     @Transactional
     public void delete(Long id) {
         Product product = getProduct(id);
+        // Quita el producto de los carritos que lo contengan antes de borrarlo.
+        cartItemRepository.deleteByProductId(id);
         productRepository.delete(product);
     }
 

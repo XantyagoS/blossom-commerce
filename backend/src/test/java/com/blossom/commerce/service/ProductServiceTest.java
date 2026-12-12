@@ -12,6 +12,7 @@ import com.blossom.commerce.dto.ProductRequest;
 import com.blossom.commerce.dto.ProductResponse;
 import com.blossom.commerce.exception.ResourceNotFoundException;
 import com.blossom.commerce.model.Product;
+import com.blossom.commerce.repository.CartItemRepository;
 import com.blossom.commerce.repository.ProductRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -31,6 +32,9 @@ class ProductServiceTest {
 
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private CartItemRepository cartItemRepository;
 
     @InjectMocks
     private ProductService productService;
@@ -116,6 +120,7 @@ class ProductServiceTest {
 
         productService.delete(4L);
 
+        verify(cartItemRepository).deleteByProductId(4L);
         verify(productRepository).delete(existing);
     }
 
@@ -124,6 +129,7 @@ class ProductServiceTest {
         when(productRepository.findById(4L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> productService.delete(4L)).isInstanceOf(ResourceNotFoundException.class);
+        verify(cartItemRepository, never()).deleteByProductId(any());
         verify(productRepository, never()).delete(any(Product.class));
     }
 
