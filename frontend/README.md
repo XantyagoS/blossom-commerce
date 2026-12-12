@@ -7,6 +7,10 @@ Interfaz web de la tienda de flores, con React 18, TypeScript, Vite y React Rout
 - Node.js 20 o superior y npm 10 o superior.
 - El backend en marcha en `http://localhost:8080` (ver [`../backend/README.md`](../backend/README.md)).
 
+También se puede ejecutar sin Node con Docker: `docker compose up --build` en la raíz levanta la base de datos,
+el backend y este frontend (build servido por nginx en http://localhost:5173, que redirige `/api` al backend;
+ver `Dockerfile` y `nginx.conf`).
+
 ## Comandos
 
 | Comando              | Qué hace                                                    |
@@ -36,7 +40,6 @@ La interfaz implementa el diseño `Marketplace.dc.html` (Claude Design): monocro
 
 Diferencias con el diseño, impuestas por el API:
 
-- No hay filtros de precio mínimo y máximo (el API no los admite); en su lugar se puede ordenar.
 - "Place order" lleva a un checkout que pide la dirección de envío, obligatoria en el backend.
 - Pantallas que el diseño no incluye, hechas con el mismo estilo: checkout, detalle y pago del pedido,
   administración y paginación.
@@ -45,7 +48,7 @@ Diferencias con el diseño, impuestas por el API:
 
 | Ruta                       | Acceso   | Contenido                                                 |
 |----------------------------|----------|-----------------------------------------------------------|
-| `/`                        | Público  | Catálogo con búsqueda, filtro por categoría, orden y paginación |
+| `/`                        | Público  | Catálogo con búsqueda, filtros por categoría y rango de precio, orden y paginación |
 | `/products/:id`            | Público  | Detalle del producto y añadir al carrito                  |
 | `/login`, `/register`      | Público  | Inicio de sesión y registro de cliente                    |
 | `/cart`                    | Sesión   | Cambiar cantidades, eliminar ítems y vaciar el carrito    |
@@ -62,8 +65,8 @@ src/
 ├── api/         # client.ts (fetch tipado, token, ApiError), services.ts, types.ts (DTO del OpenAPI)
 ├── auth/        # AuthContext (sesión, expiración, 401) y guardas RequireAuth / RequireAdmin
 ├── cart/        # CartContext: carrito del usuario y contador de la cabecera
-├── components/  # Layout, AddToCart, estados de carga / vacío / error, paginación
-├── lib/         # formato de dinero y fechas, hook useAsync
+├── components/  # Layout, AddToCart, estados de carga / vacío / error, paginación, errores de campo
+├── lib/         # formato de dinero y fechas, validación de formularios, hook useAsync
 └── pages/       # catálogo, auth, carrito y checkout, pedidos, admin/
 ```
 
@@ -78,8 +81,14 @@ src/
   pago envía el `total.amount` exacto del pedido.
 - **Roles:** la navegación y las rutas de administración se ocultan y protegen en el cliente. El backend
   valida igualmente el rol (`403`).
-- **Categorías:** el API no tiene un endpoint de categorías. El filtro las obtiene de una página amplia del
-  catálogo (`size=100`).
+- **Validación de formularios:** login, registro, checkout, producto y filtro de precio se validan en el
+  cliente antes de enviar (`lib/validation.ts`), con las mismas reglas que el backend: email válido,
+  contraseña de 8 a 72 caracteres, campos obligatorios y longitudes máximas, precio positivo con hasta 2
+  decimales, stock entero y URL `http(s)`. Los errores aparecen bajo cada campo (`aria-invalid`) desde el
+  primer envío y se recalculan al escribir. El backend sigue validando y sus errores se muestran igual.
+- **Filtros del catálogo:** búsqueda, categoría, rango de precio y orden viven en la URL. El precio se escribe
+  en dólares y se envía en centavos (`minPrice`, `maxPrice`); un rango inválido no se aplica. Las categorías
+  vienen de `GET /api/products/categories`.
 
 ## Pruebas
 
@@ -88,3 +97,6 @@ src/
 - `src/lib/format.test.ts`: formato y conversión de importes.
 - `src/auth/auth.test.tsx`: login, registro, logout, expiración por 401 y por `expiresAt`, y rutas por rol,
   renderizando la app completa con `fetch` simulado.
+- `src/lib/validation.test.ts`: reglas de validación de cada formulario.
+- `src/pages/forms.test.tsx`: los formularios no se envían con datos inválidos y marcan el campo, y el catálogo
+  carga las categorías y filtra por rango de precio en centavos.
