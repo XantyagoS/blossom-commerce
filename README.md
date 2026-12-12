@@ -1,6 +1,6 @@
 # Blossom Commerce
 
-Technical assessment: an online watch store with a **Java (Spring Boot) backend** and a
+Technical assessment: an online flower shop with a **Java (Spring Boot) backend** and a
 **React (Vite + TypeScript) frontend**.
 
 ## Structure
