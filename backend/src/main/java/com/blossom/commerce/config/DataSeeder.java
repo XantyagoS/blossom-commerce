@@ -11,8 +11,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Carga un catálogo de ejemplo cuando la base está vacía (desactivable con app.seed.enabled=false).
- * Se ejecuta al terminar de crear los beans, antes de que el servidor web acepte peticiones.
+ * Loads a sample catalog when the database is empty (disable with app.seed.enabled=false).
+ * Runs once all beans are created, before the web server starts accepting requests.
  */
 @Component
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
@@ -32,13 +32,13 @@ public class DataSeeder implements SmartInitializingSingleton {
             return;
         }
         List<Product> products = List.of(
-                product("Ramo de rosas rojas", "Doce rosas rojas frescas con follaje", "89900.00", 25, "ramos"),
-                product("Orquídea phalaenopsis", "Orquídea blanca en matera de cerámica", "129900.00", 10, "plantas"),
-                product("Girasoles de temporada", "Bouquet de seis girasoles", "64900.00", 30, "ramos"),
-                product("Suculenta mini", "Suculenta en matera de barro", "19900.00", 50, "plantas"),
+                product("Ramo de rosas rojas", "Doce rosas rojas frescas con follaje", "89900.00", 25, "bouquets"),
+                product("Orquídea phalaenopsis", "Orquídea blanca en matera de cerámica", "129900.00", 10, "plants"),
+                product("Girasoles de temporada", "Bouquet de seis girasoles", "64900.00", 30, "bouquets"),
+                product("Suculenta mini", "Suculenta en matera de barro", "19900.00", 50, "plants"),
                 product("Caja de tulipanes", "Caja con nueve tulipanes surtidos", "109900.00", 15, "arreglos"));
         productRepository.saveAll(products);
-        log.info("Catálogo de ejemplo cargado: {} productos", products.size());
+        log.info("Sample catalog loaded: {} products", products.size());
     }
 
     private static Product product(String name, String description, String price, int stock, String category) {

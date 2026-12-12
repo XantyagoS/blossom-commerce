@@ -47,7 +47,7 @@ class CartServiceTest {
     void setUp() {
         cart = new Cart();
         cart.setId(CART_ID);
-        roses = product(1L, "Rosas", "10.00", 5);
+        roses = product(1L, "Roses", "10.00", 5);
     }
 
     @Test
@@ -102,7 +102,7 @@ class CartServiceTest {
 
         assertThatThrownBy(() -> cartService.addItem(CART_ID, new AddCartItemRequest(1L, 2)))
                 .isInstanceOf(InsufficientStockException.class)
-                .hasMessageContaining("disponible 5");
+                .hasMessageContaining("available 5");
         assertThat(cart.getItems().get(0).getQuantity()).isEqualTo(4);
         verify(cartRepository, never()).saveAndFlush(any());
     }
@@ -114,7 +114,7 @@ class CartServiceTest {
 
         assertThatThrownBy(() -> cartService.addItem(CART_ID, new AddCartItemRequest(9L, 1)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Producto");
+                .hasMessageContaining("Product");
     }
 
     @Test
@@ -143,13 +143,13 @@ class CartServiceTest {
 
         assertThatThrownBy(() -> cartService.updateItem(CART_ID, 1L, new UpdateCartItemRequest(1)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("no está en el carrito");
+                .hasMessageContaining("is not in cart");
     }
 
     @Test
     void removeItemDeletesLine() {
         cart.addItem(roses, 1);
-        cart.addItem(product(2L, "Tulipanes", "5.00", 10), 2);
+        cart.addItem(product(2L, "Tulips", "5.00", 10), 2);
         givenCart();
 
         CartResponse response = cartService.removeItem(CART_ID, 1L);

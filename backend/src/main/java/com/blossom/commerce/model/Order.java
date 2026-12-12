@@ -55,7 +55,7 @@ public class Order {
         createdAt = Instant.now();
     }
 
-    /** Agrega una línea con una copia de los datos actuales del producto. */
+    /** Adds a line holding a snapshot of the product's current data. */
     public void addItem(Product product, int quantity) {
         OrderItem item = new OrderItem(this, product.getId(), product.getName(), product.getPrice(), quantity);
         items.add(item);

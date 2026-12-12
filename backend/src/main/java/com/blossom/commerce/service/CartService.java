@@ -36,13 +36,13 @@ public class CartService {
     }
 
     /**
-     * Agrega un producto al carrito; si ya existe, suma la cantidad.
+     * Adds a product to the cart; if it is already there, the quantities are added up.
      */
     @Transactional
     public CartResponse addItem(UUID cartId, AddCartItemRequest request) {
         Cart cart = getCart(cartId);
         Product product = productRepository.findById(request.productId())
-                .orElseThrow(() -> ResourceNotFoundException.of("Producto", request.productId()));
+                .orElseThrow(() -> ResourceNotFoundException.of("Product", request.productId()));
 
         cart.findItem(product.getId()).ifPresentOrElse(
                 item -> {
@@ -84,12 +84,12 @@ public class CartService {
 
     Cart getCart(UUID cartId) {
         return cartRepository.findWithItemsById(cartId)
-                .orElseThrow(() -> ResourceNotFoundException.of("Carrito", cartId));
+                .orElseThrow(() -> ResourceNotFoundException.of("Cart", cartId));
     }
 
     private static CartItem getItem(Cart cart, Long productId) {
         return cart.findItem(productId).orElseThrow(() -> new ResourceNotFoundException(
-                "El producto " + productId + " no está en el carrito " + cart.getId()));
+                "Product " + productId + " is not in cart " + cart.getId()));
     }
 
     private static void ensureStock(Product product, int quantity) {

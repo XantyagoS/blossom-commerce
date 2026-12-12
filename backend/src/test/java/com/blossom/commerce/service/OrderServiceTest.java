@@ -55,8 +55,8 @@ class OrderServiceTest {
     void setUp() {
         cart = new Cart();
         cart.setId(CART_ID);
-        roses = product(1L, "Rosas", "10.00", 5);
-        tulips = product(2L, "Tulipanes", "7.50", 3);
+        roses = product(1L, "Roses", "10.00", 5);
+        tulips = product(2L, "Tulips", "7.50", 3);
     }
 
     @Test
@@ -111,7 +111,7 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> orderService.checkout(request()))
                 .isInstanceOf(InsufficientStockException.class)
-                .hasMessageContaining("Tulipanes");
+                .hasMessageContaining("Tulips");
         assertThat(roses.getStock()).isEqualTo(5);
         assertThat(tulips.getStock()).isEqualTo(1);
         assertThat(cart.getItems()).hasSize(2);
@@ -124,7 +124,7 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> orderService.findById(5L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Pedido");
+                .hasMessageContaining("Order");
     }
 
     @Test
@@ -150,7 +150,7 @@ class OrderServiceTest {
     }
 
     private static CheckoutRequest request() {
-        return new CheckoutRequest(CART_ID, " Ana ", " Ana@Example.com ", " Calle 1 # 2-3 ");
+        return new CheckoutRequest(CART_ID, " Ana ", " Ana@Example.com ", " 1 Main St ");
     }
 
     private static Order order(Long id) {
@@ -158,7 +158,7 @@ class OrderServiceTest {
         order.setId(id);
         order.setCustomerName("Ana");
         order.setCustomerEmail("ana@example.com");
-        order.setShippingAddress("Calle 1");
+        order.setShippingAddress("1 Main St");
         return order;
     }
 }

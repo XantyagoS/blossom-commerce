@@ -53,14 +53,14 @@ public class ProductService {
     @Transactional
     public void delete(Long id) {
         Product product = getProduct(id);
-        // Quita el producto de los carritos que lo contengan antes de borrarlo.
+        // Remove the product from any cart that holds it before deleting it.
         cartItemRepository.deleteByProductId(id);
         productRepository.delete(product);
     }
 
     Product getProduct(Long id) {
         return productRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.of("Producto", id));
+                .orElseThrow(() -> ResourceNotFoundException.of("Product", id));
     }
 
     private static void apply(Product product, ProductRequest request) {

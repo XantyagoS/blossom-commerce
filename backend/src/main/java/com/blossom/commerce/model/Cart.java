@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Carrito anónimo identificado por UUID (no adivinable).
+ * Anonymous cart identified by a UUID (not guessable).
  */
 @Entity
 @Table(name = "carts")

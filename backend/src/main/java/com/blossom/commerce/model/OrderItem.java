@@ -12,8 +12,8 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
 /**
- * Línea de pedido. Guarda una copia del producto (sin FK) para que el pedido
- * no cambie si el producto se edita o se elimina después.
+ * Order line. Stores a snapshot of the product (no FK) so the order does not
+ * change if the product is later edited or deleted.
  */
 @Entity
 @Table(name = "order_items")

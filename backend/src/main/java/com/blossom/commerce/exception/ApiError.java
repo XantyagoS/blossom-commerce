@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Formato uniforme para todas las respuestas de error de la API.
+ * Uniform body for every API error response.
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ApiError(

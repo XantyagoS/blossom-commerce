@@ -41,7 +41,7 @@ class ProductServiceTest {
 
     @Test
     void createTrimsFieldsAndSaves() {
-        ProductRequest request = new ProductRequest("  Rosas  ", "  ", new BigDecimal("10.50"), 5, " ramos ", null);
+        ProductRequest request = new ProductRequest("  Roses  ", "  ", new BigDecimal("10.50"), 5, " bouquets ", null);
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> withId(inv.getArgument(0), 1L));
 
         ProductResponse response = productService.create(request);
@@ -49,20 +49,20 @@ class ProductServiceTest {
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
         Product saved = captor.getValue();
-        assertThat(saved.getName()).isEqualTo("Rosas");
+        assertThat(saved.getName()).isEqualTo("Roses");
         assertThat(saved.getDescription()).isNull();
-        assertThat(saved.getCategory()).isEqualTo("ramos");
+        assertThat(saved.getCategory()).isEqualTo("bouquets");
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.price()).isEqualByComparingTo("10.50");
     }
 
     @Test
     void findByIdReturnsProduct() {
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Tulipán", 3)));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product(7L, "Tulip", 3)));
 
         ProductResponse response = productService.findById(7L);
 
-        assertThat(response.name()).isEqualTo("Tulipán");
+        assertThat(response.name()).isEqualTo("Tulip");
         assertThat(response.stock()).isEqualTo(3);
     }
 
@@ -91,14 +91,14 @@ class ProductServiceTest {
 
     @Test
     void updateReplacesFields() {
-        Product existing = product(3L, "Viejo", 1);
+        Product existing = product(3L, "Old", 1);
         when(productRepository.findById(3L)).thenReturn(Optional.of(existing));
         when(productRepository.saveAndFlush(existing)).thenReturn(existing);
 
         ProductResponse response = productService.update(3L,
-                new ProductRequest("Nuevo", "desc", new BigDecimal("20.00"), 8, "plantas", "http://img"));
+                new ProductRequest("New", "desc", new BigDecimal("20.00"), 8, "plants", "http://img"));
 
-        assertThat(response.name()).isEqualTo("Nuevo");
+        assertThat(response.name()).isEqualTo("New");
         assertThat(response.stock()).isEqualTo(8);
         assertThat(response.imageUrl()).isEqualTo("http://img");
     }
@@ -115,7 +115,7 @@ class ProductServiceTest {
 
     @Test
     void deleteRemovesExistingProduct() {
-        Product existing = product(4L, "Borrar", 1);
+        Product existing = product(4L, "ToDelete", 1);
         when(productRepository.findById(4L)).thenReturn(Optional.of(existing));
 
         productService.delete(4L);

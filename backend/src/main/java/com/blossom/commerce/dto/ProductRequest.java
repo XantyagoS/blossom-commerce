@@ -9,28 +9,28 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /**
- * Cuerpo para crear o reemplazar un producto.
+ * Payload used to create or replace a product.
  */
 public record ProductRequest(
-        @NotBlank(message = "El nombre es obligatorio")
-        @Size(max = 120, message = "El nombre no puede superar 120 caracteres")
+        @NotBlank(message = "name is required")
+        @Size(max = 120, message = "name must be at most 120 characters")
         String name,
 
-        @Size(max = 1000, message = "La descripción no puede superar 1000 caracteres")
+        @Size(max = 1000, message = "description must be at most 1000 characters")
         String description,
 
-        @NotNull(message = "El precio es obligatorio")
-        @DecimalMin(value = "0.01", message = "El precio debe ser mayor que 0")
-        @Digits(integer = 10, fraction = 2, message = "El precio admite hasta 10 enteros y 2 decimales")
+        @NotNull(message = "price is required")
+        @DecimalMin(value = "0.01", message = "price must be greater than 0")
+        @Digits(integer = 10, fraction = 2, message = "price allows up to 10 integer digits and 2 decimals")
         BigDecimal price,
 
-        @NotNull(message = "El stock es obligatorio")
-        @Min(value = 0, message = "El stock no puede ser negativo")
+        @NotNull(message = "stock is required")
+        @Min(value = 0, message = "stock must not be negative")
         Integer stock,
 
-        @Size(max = 60, message = "La categoría no puede superar 60 caracteres")
+        @Size(max = 60, message = "category must be at most 60 characters")
         String category,
 
-        @Size(max = 500, message = "La URL de la imagen no puede superar 500 caracteres")
+        @Size(max = 500, message = "imageUrl must be at most 500 characters")
         String imageUrl) {
 }

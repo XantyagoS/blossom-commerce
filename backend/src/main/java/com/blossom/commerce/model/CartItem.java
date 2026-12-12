@@ -41,7 +41,7 @@ public class CartItem {
         this.quantity = quantity;
     }
 
-    /** Total de la línea con el precio vigente del producto. */
+    /** Line total using the product's current price. */
     public BigDecimal getLineTotal() {
         return product.getPrice().multiply(BigDecimal.valueOf(quantity));
     }

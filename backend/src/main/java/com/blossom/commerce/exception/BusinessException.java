@@ -3,7 +3,7 @@ package com.blossom.commerce.exception;
 import org.springframework.http.HttpStatus;
 
 /**
- * Violación de una regla de negocio. Cada subclase decide el código HTTP.
+ * Business rule violation. Each instance carries its HTTP status.
  */
 public class BusinessException extends RuntimeException {
 

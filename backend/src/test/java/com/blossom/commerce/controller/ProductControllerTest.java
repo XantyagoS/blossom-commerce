@@ -38,11 +38,11 @@ class ProductControllerTest {
     void createReturns201WithLocation() throws Exception {
         mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Rosas", "89900.00", 10, "ramos")))
+                        .content(productJson("Roses", "89900.00", 10, "bouquets")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern(".*/api/products/\\d+$")))
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value("Rosas"))
+                .andExpect(jsonPath("$.name").value("Roses"))
                 .andExpect(jsonPath("$.price").value(89900.00))
                 .andExpect(jsonPath("$.stock").value(10))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty());
@@ -67,17 +67,17 @@ class ProductControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not json"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("El cuerpo de la solicitud no es un JSON válido"));
+                .andExpect(jsonPath("$.message").value("Request body is not valid JSON"));
     }
 
     @Test
     void getReturnsProduct() throws Exception {
-        long id = createProduct("Orquídea", "129900.00", 5, "plantas");
+        long id = createProduct("Orchid", "129900.00", 5, "plants");
 
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("Orquídea"));
+                .andExpect(jsonPath("$.name").value("Orchid"));
     }
 
     @Test
@@ -86,7 +86,7 @@ class ProductControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Producto con id 999999 no existe"));
+                .andExpect(jsonPath("$.message").value("Product with id 999999 not found"));
     }
 
     @Test
@@ -98,16 +98,16 @@ class ProductControllerTest {
 
     @Test
     void listFiltersByNameAndCategoryAndPaginates() throws Exception {
-        createProduct("Rosa roja", "10.00", 1, "ramos");
-        createProduct("Rosa blanca", "11.00", 1, "ramos");
-        createProduct("Cactus", "12.00", 1, "plantas");
+        createProduct("Red rose", "10.00", 1, "bouquets");
+        createProduct("White rose", "11.00", 1, "bouquets");
+        createProduct("Cactus", "12.00", 1, "plants");
 
-        mockMvc.perform(get("/api/products").param("q", "rosa"))
+        mockMvc.perform(get("/api/products").param("q", "rose"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mockMvc.perform(get("/api/products").param("category", "PLANTAS"))
+        mockMvc.perform(get("/api/products").param("category", "PLANTS"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].name").value("Cactus"));
 
@@ -116,7 +116,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.content[0].name").value("Rosa roja"));
+                .andExpect(jsonPath("$.content[0].name").value("Red rose"));
     }
 
     @Test
@@ -128,13 +128,13 @@ class ProductControllerTest {
 
     @Test
     void updateReplacesProduct() throws Exception {
-        long id = createProduct("Girasol", "64900.00", 30, "ramos");
+        long id = createProduct("Sunflower", "64900.00", 30, "bouquets");
 
         mockMvc.perform(put("/api/products/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(productJson("Girasol XL", "74900.00", 12, "ramos")))
+                        .content(productJson("Sunflower XL", "74900.00", 12, "bouquets")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Girasol XL"))
+                .andExpect(jsonPath("$.name").value("Sunflower XL"))
                 .andExpect(jsonPath("$.price").value(74900.00))
                 .andExpect(jsonPath("$.stock").value(12));
     }
@@ -149,7 +149,7 @@ class ProductControllerTest {
 
     @Test
     void deleteRemovesProduct() throws Exception {
-        long id = createProduct("Suculenta", "19900.00", 50, "plantas");
+        long id = createProduct("Succulent", "19900.00", 50, "plants");
 
         mockMvc.perform(delete("/api/products/{id}", id)).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
@@ -173,7 +173,7 @@ class ProductControllerTest {
     private String productJson(String name, String price, int stock, String category) throws Exception {
         var map = new java.util.LinkedHashMap<String, Object>();
         map.put("name", name);
-        map.put("description", "Descripción de " + name);
+        map.put("description", "Description of " + name);
         map.put("price", new java.math.BigDecimal(price));
         map.put("stock", stock);
         map.put("category", category);

@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateCartItemRequest(
-        @NotNull(message = "La cantidad es obligatoria")
-        @Min(value = 1, message = "La cantidad mínima es 1")
-        @Max(value = 999, message = "La cantidad máxima es 999")
+        @NotNull(message = "quantity is required")
+        @Min(value = 1, message = "quantity must be at least 1")
+        @Max(value = 999, message = "quantity must be at most 999")
         Integer quantity) {
 }

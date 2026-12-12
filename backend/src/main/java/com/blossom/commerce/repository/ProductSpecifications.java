@@ -6,7 +6,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 /**
- * Filtros opcionales para el listado de productos.
+ * Optional filters for the product listing.
  */
 public final class ProductSpecifications {
 

@@ -7,6 +7,6 @@ public class ResourceNotFoundException extends RuntimeException {
     }
 
     public static ResourceNotFoundException of(String resource, Object id) {
-        return new ResourceNotFoundException(resource + " con id " + id + " no existe");
+        return new ResourceNotFoundException(resource + " with id " + id + " not found");
     }
 }

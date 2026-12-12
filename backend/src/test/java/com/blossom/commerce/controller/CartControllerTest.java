@@ -45,8 +45,8 @@ class CartControllerTest {
 
     @BeforeEach
     void setUp() {
-        rosesId = saveProduct("Rosas", "10.00", 5);
-        tulipsId = saveProduct("Tulipanes", "7.50", 10);
+        rosesId = saveProduct("Roses", "10.00", 5);
+        tulipsId = saveProduct("Tulips", "7.50", 10);
     }
 
     @Test
@@ -67,7 +67,7 @@ class CartControllerTest {
         mockMvc.perform(addItem(cartId, rosesId, 2))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].productName").value("Rosas"))
+                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
                 .andExpect(jsonPath("$.items[0].lineTotal").value(20.00));
 
         mockMvc.perform(addItem(cartId, tulipsId, 2)).andExpect(status().isOk());
@@ -105,7 +105,7 @@ class CartControllerTest {
         mockMvc.perform(addItem(cartId, rosesId, 6))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.message").value("Stock insuficiente para 'Rosas': solicitado 6, disponible 5"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 6, available 5"));
     }
 
     @Test
@@ -140,7 +140,7 @@ class CartControllerTest {
     void unknownCartReturns404() throws Exception {
         mockMvc.perform(get("/api/carts/{cartId}", UUID.randomUUID()))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Carrito con id")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Cart with id")));
     }
 
     @Test

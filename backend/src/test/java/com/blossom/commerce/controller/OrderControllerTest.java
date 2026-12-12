@@ -47,8 +47,8 @@ class OrderControllerTest {
 
     @BeforeEach
     void setUp() {
-        rosesId = saveProduct("Rosas", "10.00", 5);
-        tulipsId = saveProduct("Tulipanes", "7.50", 10);
+        rosesId = saveProduct("Roses", "10.00", 5);
+        tulipsId = saveProduct("Tulips", "7.50", 10);
     }
 
     @Test
@@ -81,7 +81,7 @@ class OrderControllerTest {
         mockMvc.perform(get("/api/orders/{id}", orderId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].productId").value(rosesId))
-                .andExpect(jsonPath("$.items[0].productName").value("Rosas"))
+                .andExpect(jsonPath("$.items[0].productName").value("Roses"))
                 .andExpect(jsonPath("$.items[0].unitPrice").value(10.00))
                 .andExpect(jsonPath("$.total").value(10.00));
     }
@@ -104,7 +104,7 @@ class OrderControllerTest {
 
         checkout(cartId, "ana@example.com")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Stock insuficiente para 'Rosas': solicitado 3, disponible 2"));
+                .andExpect(jsonPath("$.message").value("Insufficient stock for 'Roses': requested 3, available 2"));
 
         mockMvc.perform(get("/api/carts/{id}", cartId)).andExpect(jsonPath("$.items", hasSize(1)));
     }
@@ -146,7 +146,7 @@ class OrderControllerTest {
     void getUnknownOrderReturns404() throws Exception {
         mockMvc.perform(get("/api/orders/{id}", 999_999))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Pedido con id 999999 no existe"));
+                .andExpect(jsonPath("$.message").value("Order with id 999999 not found"));
     }
 
     private ResultActions checkout(String cartId, String email) throws Exception {
@@ -154,7 +154,7 @@ class OrderControllerTest {
                 "cartId", cartId,
                 "customerName", "Ana",
                 "customerEmail", email,
-                "shippingAddress", "Calle 1 # 2-3, Bogotá");
+                "shippingAddress", "1 Main St, Springfield");
         return mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)));

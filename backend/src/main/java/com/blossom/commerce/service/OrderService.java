@@ -32,15 +32,15 @@ public class OrderService {
     }
 
     /**
-     * Crea un pedido con el contenido del carrito: valida stock, lo descuenta,
-     * copia precios y nombres actuales y deja el carrito vacío. Todo o nada.
+     * Creates an order from the cart contents: validates and decrements stock,
+     * snapshots current names and prices, and empties the cart. All or nothing.
      */
     @Transactional
     public OrderResponse checkout(CheckoutRequest request) {
         Cart cart = cartRepository.findWithItemsById(request.cartId())
-                .orElseThrow(() -> ResourceNotFoundException.of("Carrito", request.cartId()));
+                .orElseThrow(() -> ResourceNotFoundException.of("Cart", request.cartId()));
         if (cart.isEmpty()) {
-            throw new BusinessException("El carrito está vacío; agrega productos antes de crear el pedido");
+            throw new BusinessException("Cart is empty; add products before placing an order");
         }
 
         Order order = new Order();
@@ -48,7 +48,7 @@ public class OrderService {
         order.setCustomerEmail(request.customerEmail().trim().toLowerCase(Locale.ROOT));
         order.setShippingAddress(request.shippingAddress().trim());
 
-        // Primero se valida todo el carrito para no descontar stock parcialmente.
+        // Validate the whole cart first so stock is never partially decremented.
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
             if (!product.hasStock(item.getQuantity())) {
@@ -75,6 +75,6 @@ public class OrderService {
     public OrderResponse findById(Long id) {
         return orderRepository.findWithItemsById(id)
                 .map(OrderResponse::from)
-                .orElseThrow(() -> ResourceNotFoundException.of("Pedido", id));
+                .orElseThrow(() -> ResourceNotFoundException.of("Order", id));
     }
 }

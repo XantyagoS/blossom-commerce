@@ -7,19 +7,19 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record CheckoutRequest(
-        @NotNull(message = "El cartId es obligatorio")
+        @NotNull(message = "cartId is required")
         UUID cartId,
 
-        @NotBlank(message = "El nombre del cliente es obligatorio")
-        @Size(max = 120, message = "El nombre no puede superar 120 caracteres")
+        @NotBlank(message = "customerName is required")
+        @Size(max = 120, message = "name must be at most 120 characters")
         String customerName,
 
-        @NotBlank(message = "El email es obligatorio")
-        @Email(message = "El email no tiene un formato válido")
-        @Size(max = 160, message = "El email no puede superar 160 caracteres")
+        @NotBlank(message = "customerEmail is required")
+        @Email(message = "customerEmail must be a valid email address")
+        @Size(max = 160, message = "customerEmail must be at most 160 characters")
         String customerEmail,
 
-        @NotBlank(message = "La dirección de envío es obligatoria")
-        @Size(max = 300, message = "La dirección no puede superar 300 caracteres")
+        @NotBlank(message = "shippingAddress is required")
+        @Size(max = 300, message = "shippingAddress must be at most 300 characters")
         String shippingAddress) {
 }

@@ -5,7 +5,7 @@ import java.util.function.Function;
 import org.springframework.data.domain.Page;
 
 /**
- * Representación estable de una página de resultados (no expone PageImpl).
+ * Stable representation of a page of results (does not expose PageImpl).
  */
 public record PageResponse<T>(
         List<T> content,

@@ -24,13 +24,13 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Traduce las excepciones a respuestas JSON con el formato {@link ApiError}.
+ * Maps exceptions to JSON responses using the {@link ApiError} format.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-    private static final String VALIDATION_FAILED = "La solicitud contiene datos inválidos";
+    private static final String VALIDATION_FAILED = "Request contains invalid data";
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
@@ -73,61 +73,61 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud no es un JSON válido", request);
+        return build(HttpStatus.BAD_REQUEST, "Request body is not valid JSON", request);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST,
-                "El parámetro '" + ex.getName() + "' tiene un valor inválido: " + ex.getValue(), request);
+                "Parameter '" + ex.getName() + "' has an invalid value: " + ex.getValue(), request);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException ex,
                                                 HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST,
-                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'", request);
+                "Missing required parameter '" + ex.getParameterName() + "'", request);
     }
 
     @ExceptionHandler(PropertyReferenceException.class)
     ResponseEntity<ApiError> handleBadSort(PropertyReferenceException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST,
-                "No se puede ordenar por la propiedad '" + ex.getPropertyName() + "'", request);
+                "Cannot sort by property '" + ex.getPropertyName() + "'", request);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ResponseEntity<ApiError> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex,
                                                       HttpServletRequest request) {
         return build(HttpStatus.METHOD_NOT_ALLOWED,
-                "Método " + ex.getMethod() + " no soportado para este recurso", request);
+                "Method " + ex.getMethod() + " is not supported for this resource", request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity<ApiError> handleMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
-        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Content-Type no soportado; usa application/json", request);
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported Content-Type; use application/json", request);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex, HttpServletRequest request) {
-        return build(HttpStatus.NOT_FOUND, "Recurso no encontrado", request);
+        return build(HttpStatus.NOT_FOUND, "Resource not found", request);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<ApiError> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT,
-                "El recurso fue modificado por otra operación; intenta de nuevo", request);
+                "The resource was modified by another operation; please retry", request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        log.warn("Violación de integridad de datos en {}", request.getRequestURI(), ex);
-        return build(HttpStatus.CONFLICT, "La operación viola una restricción de integridad de datos", request);
+        log.warn("Data integrity violation on {}", request.getRequestURI(), ex);
+        return build(HttpStatus.CONFLICT, "The operation violates a data integrity constraint", request);
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
-        log.error("Error no controlado en {}", request.getRequestURI(), ex);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error inesperado", request);
+        log.error("Unhandled error on {}", request.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
     }
 
     private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest request) {

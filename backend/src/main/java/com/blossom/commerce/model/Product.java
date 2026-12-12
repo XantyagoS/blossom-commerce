@@ -38,7 +38,7 @@ public class Product {
     @Column(length = 500)
     private String imageUrl;
 
-    /** Bloqueo optimista: evita sobrescribir stock en compras concurrentes. */
+    /** Optimistic locking: prevents lost stock updates on concurrent purchases. */
     @Version
     private Long version;
 
@@ -65,7 +65,7 @@ public class Product {
 
     public void decreaseStock(int quantity) {
         if (!hasStock(quantity)) {
-            throw new IllegalStateException("Stock insuficiente para el producto " + id);
+            throw new IllegalStateException("Insufficient stock for product " + id);
         }
         stock -= quantity;
     }
