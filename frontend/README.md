@@ -105,4 +105,4 @@ src/
 - `src/lib/validation.test.ts`: reglas de validación de cada formulario.
 - `src/components/ProductImage.test.tsx`: imagen del producto o, si falta o no carga, la imagen por defecto.
 - `src/pages/forms.test.tsx`: los formularios no se envían con datos inválidos y marcan el campo, y el catálogo
-  carga las categorías y filtra por rango de precio en centavos.
+  carga las categorías, filtra por rango de precio en centavos y combina búsqueda y precio escritos seguidos.
