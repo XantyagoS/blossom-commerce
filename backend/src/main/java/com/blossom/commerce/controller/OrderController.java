@@ -48,9 +48,11 @@ public class OrderController {
     }
 
     @PostMapping
-    @Operation(summary = "Checkout: create an order from my cart",
-            description = "In one transaction: validates stock for every item, decrements it, snapshots names and "
-                    + "prices into the order and empties the cart. Customer name and email come from the account. "
+    @Operation(summary = "Place an order with one or more products",
+            description = "Without `items`, orders the caller's cart and empties it. With `items` (productId and "
+                    + "quantity, repeated products merged), orders those products and leaves the cart untouched. "
+                    + "In one transaction: validates stock for every line, decrements it and snapshots names and "
+                    + "prices into the order. Customer name and email come from the account. "
                     + "The order starts as CREATED.")
     @ApiResponse(responseCode = "201", description = "Order created; the Location header points to it")
     @ApiErrorResponses.BadRequest

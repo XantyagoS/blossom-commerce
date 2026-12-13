@@ -40,8 +40,9 @@ public class OpenApiConfig {
             display it as `amount / 10^decimals` (USD 64.90). Fractional numbers are rejected with `400`.
 
             ## Orders
-            Checkout turns the caller's cart into an order in status `CREATED`. Paying it with the exact \
-            total moves it to `PAID`. Payment is simulated: no gateway, no card data.
+            `POST /api/orders` creates an order in status `CREATED` with one or more products: from the \
+            caller's cart, or from the `items` of the request. Paying it with the exact total moves it to \
+            `PAID`. Payment is simulated: no gateway, no card data.
 
             ## Errors
             Every error uses the `ApiError` body: `timestamp`, `status`, `error`, `message`, `path`, \
