@@ -81,6 +81,27 @@ describe('filtros del catálogo', () => {
     });
   });
 
+  it('combina búsqueda y precio aunque se escriban seguidos', async () => {
+    const fetchMock = routeFetch({
+      'GET /api/products': () => jsonResponse(200, emptyPage),
+      'GET /api/products/categories': () => jsonResponse(200, []),
+    });
+    renderApp('/');
+
+    await userEvent.type(screen.getByRole('searchbox'), 'bouquet');
+    await userEvent.type(screen.getByLabelText('Max price'), '65');
+
+    await waitFor(() => {
+      const listed = fetchMock.mock.calls
+        .map(([url]) => new URL(String(url), 'http://localhost'))
+        .filter((u) => u.pathname === '/api/products');
+      const last = listed[listed.length - 1];
+      expect(last.searchParams.get('q')).toBe('bouquet');
+      expect(last.searchParams.get('maxPrice')).toBe('6500');
+    });
+    expect(screen.getByRole('searchbox')).toHaveValue('bouquet');
+  });
+
   it('no aplica un rango con mínimo mayor que máximo', async () => {
     const fetchMock = routeFetch({
       'GET /api/products': () => jsonResponse(200, emptyPage),

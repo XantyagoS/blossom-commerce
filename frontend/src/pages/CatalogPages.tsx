@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { productsApi } from '../api/services';
 import AddToCart from '../components/AddToCart';
@@ -64,19 +64,21 @@ export function CatalogPage() {
     [q, category, minPrice, maxPrice, sort, page],
   );
 
+  // Parámetros más recientes de la URL. Los filtros con espera (búsqueda y precio) se aplican desde
+  // temporizadores creados en renders anteriores; partir de esta referencia, y no de los parámetros de
+  // ese render, evita que un filtro borre el que otro acaba de aplicar.
+  const latestParams = useRef(params);
+  latestParams.current = params;
+
   function update(next: Record<string, string>) {
-    setParams(
-      (prev) => {
-        const merged = new URLSearchParams(prev);
-        for (const [k, v] of Object.entries(next)) {
-          if (v) merged.set(k, v);
-          else merged.delete(k);
-        }
-        if (!('page' in next)) merged.delete('page');
-        return merged;
-      },
-      { replace: 'q' in next },
-    );
+    const merged = new URLSearchParams(latestParams.current);
+    for (const [k, v] of Object.entries(next)) {
+      if (v) merged.set(k, v);
+      else merged.delete(k);
+    }
+    if (!('page' in next)) merged.delete('page');
+    latestParams.current = merged;
+    setParams(merged, { replace: 'q' in next });
   }
 
   // Como en el diseño, la búsqueda por nombre se aplica mientras se escribe (con una pequeña espera).
