@@ -162,6 +162,11 @@ npm test
 Design decisions are explained in detail in [backend/README.md](backend/README.md#design-decisions) and
 [frontend/README.md](frontend/README.md#cómo-está-hecho).
 
+## Theoretical questions
+
+The theoretical questions (Repository pattern, JPA vs Hibernate, React, time planning) are in
+[docs/THEORY.md](docs/THEORY.md).
+
 ## Challenges encountered
 
 - **Overselling under concurrency.** Two customers can check out the last units at the same time. Stock is
