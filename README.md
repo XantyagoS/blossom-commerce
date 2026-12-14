@@ -77,37 +77,6 @@ mvn spring-boot:run
 In that mode no admin account exists unless `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set, and tokens stop
 working after a restart. See [backend/README.md](backend/README.md).
 
-## API documentation
-
-The full, interactive reference is **Swagger UI** at http://localhost:8080/swagger-ui.html (OpenAPI JSON at
-`/v3/api-docs`): every request, response, error and access rule, with an **Authorize** button for the token.
-Summary:
-
-| Method | Path                              | Access   | Description                                                        |
-|--------|-----------------------------------|----------|--------------------------------------------------------------------|
-| POST   | `/api/auth/register`              | Public   | Register a customer account; returns an access token               |
-| POST   | `/api/auth/login`                 | Public   | Log in; returns an access token                                    |
-| GET    | `/api/auth/me`                    | Signed in | Current user                                                      |
-| GET    | `/api/products`                   | Public   | List products: `q`, `category`, `minPrice`, `maxPrice`, `page`, `size`, `sort` |
-| GET    | `/api/products/categories`        | Public   | Distinct categories                                                |
-| GET    | `/api/products/{id}`              | Public   | Get a product                                                      |
-| POST   | `/api/products`                   | ADMIN    | Create a product                                                   |
-| PUT    | `/api/products/{id}`              | ADMIN    | Replace a product                                                  |
-| DELETE | `/api/products/{id}`              | ADMIN    | Delete a product (existing orders keep their copy)                 |
-| GET    | `/api/cart`                       | Signed in | Get my cart                                                       |
-| POST   | `/api/cart/items`                 | Signed in | Add a product to my cart                                          |
-| PUT    | `/api/cart/items/{productId}`     | Signed in | Change the quantity of an item                                    |
-| DELETE | `/api/cart/items/{productId}`     | Signed in | Remove an item                                                    |
-| DELETE | `/api/cart/items`                 | Signed in | Empty my cart                                                     |
-| POST   | `/api/orders`                     | Signed in | Place an order with one or more products (from the cart, or `items`) |
-| GET    | `/api/orders`                     | Signed in | Order history: my orders (admins: all, optional `email` filter)   |
-| GET    | `/api/orders/{id}`                | Signed in | Get an order                                                      |
-| POST   | `/api/orders/{id}/payment`        | Signed in | Pay one of my orders (simulated, `CREATED` → `PAID`)              |
-| GET    | `/api/health`                     | Public   | Health check                                                       |
-
-Amounts are integers in cents. Errors share one JSON body (`ApiError`). Send the token as
-`Authorization: Bearer <accessToken>`.
-
 ## Demo
 
 Screenshots of the complete flow, taken from the app running with `docker compose up --build`
